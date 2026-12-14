@@ -120,7 +120,7 @@ fun HomeScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
-                                text = "${stringResource(R.string.home_resume_match)} • ${latestInProgress.title}",
+                                text = "${stringResource(R.string.home_resume_match)} • ${formatMatchTitleForDisplay(latestInProgress.title)}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = brassLight,
                                 fontWeight = FontWeight.Bold,
@@ -346,3 +346,12 @@ fun HomeScreen(
         }
     }
 }
+
+private fun formatMatchTitleForDisplay(raw: String): String =
+    raw.split(' ').joinToString(" ") { token ->
+        if (token.length > 2 && token == token.uppercase() && token.all { it.isLetter() }) {
+            token.lowercase().replaceFirstChar { it.titlecase() }
+        } else {
+            token
+        }
+    }

@@ -23,4 +23,11 @@ data class PlayerStatsEntity(
     val recent3daJson: String = "[]",
     val segmentCountsJson: String = "{}",
     val heatmapPointsJson: String = "[]",
+    val bestHighScore: Int = 0,
+    val best501ThreeDaX100: Long = 0L,
+    val fastest501Darts: Int? = null,
+    val bobs27HighScore: Int = 0,
+    val pubLegendWins: Int = 0,
+    val wonModesJson: String = "[]",
+    val unlockedCosmeticsJson: String = "[]",
 )

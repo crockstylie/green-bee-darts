@@ -174,52 +174,55 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
 | `PLAY_STORE.md` | Fiche Play Store 5 langues (`en`, `fr`, `de`, `es`, `pt`) | Actif |
 | `docs/play_store_assets/RELEASE_NOTES_PLAY_CONSOLE.txt` | Notes de version multi-locales Play Console | Actif |
 | `POLITIQUE_DE_CONFIDENTIALITE.md` | Politique de confidentialité officielle | Actif |
-| `app/build.gradle.kts` | Configuration `:app` (`fr.antoinehory.greenbeedarts`, SDK 37, R8 global ADR-010, KSP, Room, DataStore, Serialization, v0.3.0) | Actif (Lot 3) |
-| `gradle/libs.versions.toml` | Catalogue des dépendances Version Catalog (AGP 9.5.3, KSP 2.3.13, Room 2.8.5, DataStore 1.3.0, Serialization 1.9.0) | Actif (Lot 2) |
+| `app/build.gradle.kts` | Configuration `:app` (`fr.antoinehory.greenbeedarts`, SDK 37, R8 global ADR-010, KSP, Room, DataStore, Serialization, Play Games v2, v0.4.0) | Actif (Lot 4) |
+| `gradle/libs.versions.toml` | Catalogue des dépendances Version Catalog (AGP 9.5.3, KSP 2.3.13, Room 2.8.5, DataStore 1.3.0, Serialization 1.9.0, PGS v2 22.1.0, Coroutines Play Services 1.11.0) | Actif (Lot 4) |
 | `app/src/main/keepRules/rules.keep` | Règles R8/ProGuard AGP 9 (conservation `EdgeToEdge.enable`) | Actif (Lot 1) |
-| `app/src/main/AndroidManifest.xml` | Déclaration `GreenBeeApplication`, Splash Screen, capteurs optionnels, `VIBRATE`, `localeConfig`, `adjustResize` | Actif (Lot 3) |
+| `app/src/main/AndroidManifest.xml` | Déclaration `GreenBeeApplication`, Splash Screen, capteurs optionnels, `VIBRATE`, `localeConfig`, `adjustResize`, `com.google.android.gms.games.APP_ID` (`@string/pgs_app_id`) | Actif (Lot 4) |
 | `app/src/main/res/drawable/ic_launcher_*.xml` | Fond émeraude adaptatif & silhouette monochrome XML | Actif (Lot 1) |
 | `app/src/main/res/drawable/ic_social_*.xml` | 6 icônes vectorielles réseaux sociaux (`web`, `github`, `x`, `linkedin`, `youtube`, `instagram`) | Actif (Lot 3) |
 | `app/src/main/res/drawable/ic_*.xml` | 12 icônes UI Material Rounded légères (`arrow_back`, `arrow_forward`, `undo`, `calibrate`, `eco_moon`, `play`, `stats`, `settings`, `rules_book`, `info`, `star`, `support_pint`) | Actif (Lot 3) |
 | `app/src/main/res/drawable-nodpi/green_bee_emblem.png` | Écusson héraldique transparent `512×512` (Accueil & fiche Infos) | Actif (Lot 1) |
 | `app/src/main/res/drawable-nodpi/ic_launcher_foreground_art.png` | Avant-plan icône adaptative & Splash Screen `432×432` (zone de sécurité `64 %`) | Actif (Lot 1) |
-| `app/src/main/res/drawable-nodpi/achievement_01..25_*.webp` | 25 médaillons WebP `256×256` (~18 Ko chacun) prêts pour `StatsScreen` & `AchievementToastBanner` | Prêt (Lot 4) |
+| `app/src/main/res/drawable-nodpi/achievement_01..25_*.webp` | 25 médaillons WebP `256×256` (~18 Ko chacun) utilisés par `StatsScreen` & `AchievementToastBanner` | Actif (Lot 4) |
 | `app/src/main/res/mipmap-*/ic_launcher*.png` | Icônes legacy carrées & rondes générées depuis l’emblème officiel (`48..192 px`) | Actif (Lot 1) |
 | `app/src/main/res/font/*.ttf` | Polices OFL embarquées (`cinzel_variable.ttf`, `barlow_condensed_{regular,semibold,bold}.ttf`) | Actif (Lot 3) |
 | `app/src/main/res/xml/locales_config.xml` | Configuration officielle Per-App Language (`en`, `fr`, `de`, `es`, `pt`) | Actif (Lot 3) |
-| `app/src/main/res/values/games-ids.xml` | IDs réels Google Play Jeux v2 blindés (`translatable="false"`, `app_id`/`pgs_app_id` = `1071920272892`, 25 succès, 8 événements, 6 classements — ADR-011) | Actif (IDs réels) |
+| `app/src/main/res/values/games-ids.xml` | IDs réels Google Play Jeux v2 blindés (`translatable="false"`, `app_id`/`pgs_app_id` = `1071920272892`, 25 succès, 8 événements, 6 classements — ADR-011) | Actif (Lot 4) |
 | `docs/play_store_assets/play_store_icon_512x512.png` | Icône officielle Google Play Store `512×512` | Actif |
 | `docs/play_store_assets/play_store_feature_graphic_1024x500.png` | Bannière officielle Google Play Store `1024×500` (scène Pub & *Beenness*) | Actif |
 | `docs/play_store_assets/achievements_icons/*.png` | 25 icônes succès haute définition `512×512` | Prêt (Lot 4/6) |
 | `docs/play_store_assets/play_console_zips/*.zip` | 6 archives Play Console prêtes à l'import (`ONLY_EN`, `ONLY_FR`, `EN_plus_FR`, `FR_plus_EN`, `default_EN_5langs`, `default_FR_5langs`) | Prêt (Lot 4/6) |
 | `docs/play_store_assets/csv_default_EN_5langs/*.csv` | 3 CSV officiels sans en-tête/virgule + `preview_contact_sheet_5x5.png` & `README_IMPORT_PLAY_CONSOLE.md` | Prêt (Lot 4/6) |
 | `app/src/main/res/values/themes.xml` & `colors.xml` | Thème sombre OLED & Splash Screen Android 12+ | Actif (Lot 1) |
-| `app/src/main/res/values*/strings.xml` | Traductions complètes 5 langues (`values/` EN, `values-fr/`, `values-de/`, `values-es/`, `values-pt/`) | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/GreenBeeApplication.kt` | Singletons paresseux Room, DataStore, `GameRepository`, `PubSoundEngine` & `PubHaptics` | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/MainActivity.kt` | `attachBaseContext(LocaleHelper)`, `installSplashScreen()`, `enableEdgeToEdge()`, préchauffe audio PCM | Actif (Lot 3) |
+| `app/src/main/res/values*/strings.xml` | Traductions complètes 5 langues (`values/` EN, `values-fr/`, `values-de/`, `values-es/`, `values-pt/` + 25 succès & UI PGS v2) | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/GreenBeeApplication.kt` | Singletons paresseux Room, DataStore, `PlayGamesSdk.initialize()`, `GooglePlayGamesService`, `GameRepository`, `PubSoundEngine`, `PubHaptics` & bus `achievementToasts` | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/MainActivity.kt` | `attachBaseContext(LocaleHelper)`, `installSplashScreen()`, `enableEdgeToEdge()`, auth silencieuse PGS v2, rejeu file hors-ligne, overlay `AchievementToastBanner` | Actif (Lot 4) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/domain/cosmetics/*` | `CosmeticModels`, `CosmeticCatalog` (`GREEN_BEE_CLASSIC`, `BEENNESS_BRASS`, `IRISH_PUB_DARK`) | Actif (Lot 1) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/domain/board/*` | `DartSegment`, `DartboardGeometry` (WDF/PDC), `DartPhysicsConfig` | Actif (Lot 1) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/domain/physics/*` | `DifficultyLevel`, `ThrowInput`, `DartImpactResult`, `DartBallisticsEngine` | Actif (Lot 1) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/domain/model/*` | `PlaySessionType`, `PlayerState`, `VisitRecord`, `MatchState`, `BotPace`, `SavedRulesFavorite`, `StatsModels` | Actif (Lot 2) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/domain/rules/*` | `GameModeId`, `VariantTargetSpec`, `DartRulesConfig`, `CheckoutCalculator` (single + multi-routes), `RuleHandler`, `DartRuleEngine` + 9 handlers | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/domain/ai/*` | `DartBotPolicy`, `PubBotPolicy` (4 niveaux, personas pub, targeting sur les 9 modes) | Actif (Lot 2) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/domain/achievement/*` | `AchievementDefinition` (25 succès, 1 000 XP, rangs), `LeaderboardId` (6), `PlayEventId` (8), `AchievementEvaluator` anti-triche pur Kotlin | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/data/playgames/*` | `PlayGamesService`, `GooglePlayGamesService` (compile-time R.string + fallback ADR-011), `CloudSavePayload` & `CloudSaveMerger` | Actif (Lot 4) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/data/audio/*` | `PubSoundEngine` (PCM Kotlin pur `MODE_STATIC`, 11 événements), `PubHaptics` (`VibrationEffect` calibrés) | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/data/sensors/AimSensorController.kt` | `TYPE_GAME_ROTATION_VECTOR`, calibration, passe-bas, anti-recul 80 ms, arrêt strict | Actif (Lot 1) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/data/local/*` | `AppDatabase`, `MatchSerialization` (DTO JSON), entités (`SavedMatchEntity`, `PlayerStatsEntity`, `RulesFavoriteEntity`), DAOs (`MatchDao`, `StatsDao`, `RulesFavoriteDao`) | Actif (Lot 2) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/data/preferences/*` | `UserPreferencesRepository` (DataStore : capteurs, physique, audio/haptique, mode silencieux, animations réduites, double préféré, langue, batterie), `LocaleHelper` | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/data/repository/GameRepository.kt` | SSOT Room : auto-sauvegarde/reprise, stats séparées humains Virtuel/Compteur, favoris CRUD | Actif (Lot 2) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/theme/*` | `Color.kt`, `Type.kt` (*Cinzel* + *Barlow Condensed* `tnum`), `PubTextures.kt` (textures procédurales en cache), `Theme.kt` (`LocalCosmeticLoadout`) | Actif (Lot 3) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/data/local/*` | `AppDatabase` v2 (`MIGRATION_1_2`), `MatchSerialization`, entités (`SavedMatchEntity`, `PlayerStatsEntity`, `RulesFavoriteEntity` tombstone, `AchievementEntity`, `PendingPlayEventEntity`), DAOs | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/data/preferences/*` | `UserPreferencesRepository` (DataStore), `LocaleHelper` | Actif (Lot 3) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/data/repository/GameRepository.kt` | SSOT Room + file hors-ligne PGS v2, 25 succès, 6 classements, 8 événements, `syncCloudSave` Snapshots & Title Case titres | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/theme/*` | `Color.kt`, `Type.kt` (*Cinzel* + *Barlow Condensed* `tnum`), `PubTextures.kt`, `Theme.kt` (`LocalCosmeticLoadout`) | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/common/LocalizedLabels.kt` | Extensions `localizedLabel()` pour tous les enums de règles/difficulté | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/components/*` | `PubComponents`, `DartboardCanvas` (cabinet bois 2.5D + sisal + loupe verre/laiton ×2.5 + fléchettes sculptées), `BeennessPowerSlider` (rivets + laiton brossé + bulles), `ChalkboardScoreHeader` (craie `/` `X` `⊗`), `PubMomentOverlay` | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/home/HomeScreen.kt` | Accueil Pub équilibré (Reprise auto, Favoris 1-tap, Stats, Réglages, Règles, Infos, barre sous-bocks) | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/setup/SetupScreen.kt` | Configuration 9 variantes + éditeur Custom + sauvegarde Favoris + Pass & Play Humains/Bots Pub (labels localisés) | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/game/*` | `GameViewModel` (bots IA, audio/haptique, Moment Pub, Room), `GameRoute` (éco dimming 90 s + veille manuelle + anti-fausse-frappe), `GameScreen` (`[?]` Checkout, micro-secousse) | Actif (Lot 3) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/common/AchievementResources.kt` | Mapping compile-time `AchievementId` → médaillon WebP + titre/description + `MasteryRank` | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/components/*` | `PubComponents`, `DartboardCanvas`, `BeennessPowerSlider`, `ChalkboardScoreHeader`, `PubMomentOverlay`, `AchievementToastBanner` | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/home/HomeScreen.kt` | Accueil Pub équilibré (Reprise auto Title Case, Favoris 1-tap, Stats, Réglages, Règles, Infos, barre sous-bocks) | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/setup/SetupScreen.kt` | Configuration 9 variantes + éditeur Custom + sauvegarde Favoris + Pass & Play Humains/Bots Pub | Actif (Lot 3) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/game/*` | `GameViewModel` (bots IA, audio/haptique, Moment Pub, Room, évaluation PGS v2 + `WeakReference<Activity>`), `GameRoute`, `GameScreen` | Actif (Lot 4) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/rules/RulesScreen.kt` | Codex dépliable des 8 variantes (+ Custom) & calculateur multi-routes Checkout X01 (`D20/D16/D12/D8`) | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/info/InfoScreen.kt` | Fiche Développeur Antoine « Crock » Hory, liens sociaux, PayPal, Play Store 5⭐, résumé confidentialité | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/settings/*` | `SettingsViewModel`, `SettingsScreen` (capteurs, audio/haptique + Test + mode silencieux, physique, confort/double préféré, bots, batterie, langue 5 locales) | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/stats/*` | `StatsViewModel`, `StatsScreen` (Virtuel/Compteur/Comparaison, courbe 3DA, Heatmap cible Canvas, top segments, historique dépliable, reset sécurisé) | Actif (Lot 2) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/navigation/GreenBeeNavHost.kt` | Navigation `HOME`, `SETUP`, `GAME`, `STATS`, `SETTINGS`, `RULES` (score pré-rempli), `INFO` | Actif (Lot 3) |
-| `app/src/test/java/fr/antoinehory/greenbeedarts/*` | 8 suites JUnit JVM (**45 tests verts** : règles, géométrie, balistique, bots, sérialisation, multi-routes Checkout) | Actif (Lot 3) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/settings/*` | `SettingsViewModel`, `SettingsScreen` (capteurs, audio/haptique, physique, confort, bots, batterie, langue, **bloc diagnostic PGS v2**, Switch TalkBack fusionnés) | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/stats/*` | `StatsViewModel`, `StatsScreen` (onglets **Stats / Succès 25 badges WebP**, filtres, XP, rangs locaux, UI natives Play Jeux & Sync Cloud) | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/navigation/GreenBeeNavHost.kt` | Navigation `HOME`, `SETUP`, `GAME`, `STATS`, `SETTINGS`, `RULES`, `INFO` | Actif (Lot 3) |
+| `app/src/test/java/fr/antoinehory/greenbeedarts/*` | 10 suites JUnit JVM (**59 tests verts** dont `AchievementEvaluatorTest` et `CloudSaveMergerTest`) | Actif (Lot 4) |
 | `app/src/androidTest/java/fr/antoinehory/greenbeedarts/data/local/AppDatabaseTest.kt` | Tests instrumentés Room (reprise, séparation stats, favoris CRUD) — **4/4 verts** | Actif (Lot 2) |
 
 ---

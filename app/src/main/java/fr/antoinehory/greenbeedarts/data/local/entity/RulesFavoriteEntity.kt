@@ -15,4 +15,5 @@ data class RulesFavoriteEntity(
     val rulesJson: String,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
+    val isDeleted: Boolean = false,
 )

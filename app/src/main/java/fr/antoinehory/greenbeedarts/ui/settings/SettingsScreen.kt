@@ -1,5 +1,6 @@
 package fr.antoinehory.greenbeedarts.ui.settings
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -25,10 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.antoinehory.greenbeedarts.R
+import fr.antoinehory.greenbeedarts.data.playgames.PlayGamesConnectionState
 import fr.antoinehory.greenbeedarts.data.preferences.LocaleHelper
 import fr.antoinehory.greenbeedarts.data.preferences.UserPreferences
 import fr.antoinehory.greenbeedarts.domain.model.BotPace
@@ -64,11 +68,16 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val prefs by viewModel.uiState.collectAsStateWithLifecycle()
+    val pgsState by viewModel.playGamesState.collectAsStateWithLifecycle()
+    val syncFeedback by viewModel.cloudSyncFeedback.collectAsStateWithLifecycle()
     val currentLangTag = LocaleHelper.currentLanguageTag(context)
 
     SettingsScreen(
         prefs = prefs,
+        playGamesState = pgsState,
+        cloudSyncFeedback = syncFeedback,
         currentLanguageTag = currentLangTag,
         onBack = onBack,
         onSensitivityChange = viewModel::setSensorSensitivity,
@@ -93,6 +102,23 @@ fun SettingsRoute(
             viewModel.setAppLanguage(tag)
             LocaleHelper.applyLanguage(context, tag)
         },
+        onSignInOrSyncCloud = {
+            if (activity != null) viewModel.signInOrSyncCloud(activity)
+        },
+        onOpenPlayAchievements = {
+            if (activity != null) {
+                viewModel.openNativeAchievements(activity) { intent ->
+                    runCatching { activity.startActivity(intent) }
+                }
+            }
+        },
+        onOpenPlayLeaderboards = {
+            if (activity != null) {
+                viewModel.openNativeLeaderboards(activity) { intent ->
+                    runCatching { activity.startActivity(intent) }
+                }
+            }
+        },
         onOpenRules = onOpenRules,
         onOpenInfo = onOpenInfo,
         modifier = modifier,
@@ -102,6 +128,8 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     prefs: UserPreferences,
+    playGamesState: PlayGamesConnectionState,
+    cloudSyncFeedback: String?,
     currentLanguageTag: String,
     onBack: () -> Unit,
     onSensitivityChange: (Float) -> Unit,
@@ -123,6 +151,9 @@ fun SettingsScreen(
     onKeepScreenOnVirtualChange: (Boolean) -> Unit,
     onEcoDimChange: (Boolean) -> Unit,
     onLanguageChange: (String) -> Unit,
+    onSignInOrSyncCloud: () -> Unit,
+    onOpenPlayAchievements: () -> Unit,
+    onOpenPlayLeaderboards: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenInfo: () -> Unit,
     modifier: Modifier = Modifier,
@@ -349,6 +380,58 @@ fun SettingsScreen(
                 }
             }
 
+            // Google Play Jeux v2 & Sauvegarde Cloud
+            ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.pgs_section_title).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
+                    val statusLabel = when {
+                        playGamesState.isAuthenticated && !playGamesState.playerDisplayName.isNullOrBlank() ->
+                            stringResource(R.string.pgs_status_connected_as, playGamesState.playerDisplayName)
+                        playGamesState.isAuthenticated -> stringResource(R.string.pgs_status_connected)
+                        else -> stringResource(R.string.pgs_status_offline)
+                    }
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = chalkText,
+                    )
+                    BrassActionButton(
+                        text = if (playGamesState.isSyncingCloud) stringResource(R.string.pgs_syncing)
+                        else if (playGamesState.isAuthenticated) stringResource(R.string.pgs_sync_cloud)
+                        else stringResource(R.string.pgs_sign_in),
+                        onClick = onSignInOrSyncCloud,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SlateActionButton(
+                            text = stringResource(R.string.pgs_open_achievements),
+                            onClick = onOpenPlayAchievements,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SlateActionButton(
+                            text = stringResource(R.string.pgs_open_leaderboards),
+                            onClick = onOpenPlayLeaderboards,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    cloudSyncFeedback?.let { fb ->
+                        val msg = when {
+                            fb == "ok" -> stringResource(R.string.pgs_sync_ok)
+                            fb == "offline" -> stringResource(R.string.pgs_status_offline)
+                            else -> stringResource(R.string.pgs_sync_failed)
+                        }
+                        Text(msg, style = MaterialTheme.typography.labelSmall, color = brassLight)
+                    }
+                }
+            }
+
             // Accès rapide Règles & Infos
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -380,8 +463,16 @@ private fun PrefSwitchRow(
     brassLight: androidx.compose.ui.graphics.Color,
     textColor: androidx.compose.ui.graphics.Color,
 ) {
+    // Fusion sémantique TalkBack : une seule rangée activable (zéro nœud Switch NAF)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -397,7 +488,7 @@ private fun PrefSwitchRow(
         )
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedThumbColor = brassLight, checkedTrackColor = emerald),
         )
     }

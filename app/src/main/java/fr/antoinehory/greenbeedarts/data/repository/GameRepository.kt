@@ -1,10 +1,25 @@
 package fr.antoinehory.greenbeedarts.data.repository
 
+import android.app.Activity
 import fr.antoinehory.greenbeedarts.data.local.AppDatabase
 import fr.antoinehory.greenbeedarts.data.local.MatchSerialization
+import fr.antoinehory.greenbeedarts.data.local.entity.AchievementEntity
+import fr.antoinehory.greenbeedarts.data.local.entity.PendingPlayEventEntity
 import fr.antoinehory.greenbeedarts.data.local.entity.PlayerStatsEntity
 import fr.antoinehory.greenbeedarts.data.local.entity.RulesFavoriteEntity
 import fr.antoinehory.greenbeedarts.data.local.entity.SavedMatchEntity
+import fr.antoinehory.greenbeedarts.data.playgames.AchievementProgressSnapshot
+import fr.antoinehory.greenbeedarts.data.playgames.CloudSavePayload
+import fr.antoinehory.greenbeedarts.data.playgames.CloudSyncResult
+import fr.antoinehory.greenbeedarts.data.playgames.PlayGamesService
+import fr.antoinehory.greenbeedarts.data.playgames.PlayerStatsSnapshot
+import fr.antoinehory.greenbeedarts.data.playgames.RulesFavoriteSnapshot
+import fr.antoinehory.greenbeedarts.domain.achievement.AchievementEvaluationResult
+import fr.antoinehory.greenbeedarts.domain.achievement.AchievementId
+import fr.antoinehory.greenbeedarts.domain.achievement.AchievementProgress
+import fr.antoinehory.greenbeedarts.domain.achievement.AchievementType
+import fr.antoinehory.greenbeedarts.domain.achievement.LeaderboardId
+import fr.antoinehory.greenbeedarts.domain.achievement.PlayEventId
 import fr.antoinehory.greenbeedarts.domain.model.HeatmapPoint
 import fr.antoinehory.greenbeedarts.domain.model.MatchState
 import fr.antoinehory.greenbeedarts.domain.model.MatchStatus
@@ -20,20 +35,27 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import kotlin.math.max
+import kotlin.math.min
 
 /**
- * Orchestrateur SSOT Room pour la persistance locale :
+ * Orchestrateur SSOT Room pour la persistance locale & la sync Google Play Jeux v2 :
  * - Sauvegarde/reprise automatique des parties
  * - Statistiques séparées Virtuel vs Mode Compteur (humains uniquement)
- * - Favoris nommés de règles (Standard ou Custom)
+ * - 25 Succès (compteurs infinis + file d'attente hors-ligne)
+ * - 6 Classements, 8 Événements et Sauvegarde Cloud Snapshots
+ * - Favoris nommés de règles (tombstone pour fusion Cloud)
  */
 class GameRepository(
     private val database: AppDatabase,
+    private val playGamesService: PlayGamesService? = null,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) {
     private val matchDao = database.matchDao()
     private val statsDao = database.statsDao()
     private val favoriteDao = database.rulesFavoriteDao()
+    private val achievementDao = database.achievementDao()
+    private val pendingEventDao = database.pendingPlayEventDao()
 
     fun observeLatestInProgress(): Flow<SavedMatchSummary?> =
         matchDao.observeLatestInProgress().map { it?.toSummary() }
@@ -47,9 +69,44 @@ class GameRepository(
     fun observeFavorites(): Flow<List<SavedRulesFavorite>> =
         favoriteDao.observeAll().map { list -> list.map { it.toDomain() } }
 
+    /**
+     * Observe toujours les 25 succès dans l'ordre officiel, fusionnés avec l'état Room local.
+     */
+    fun observeAchievements(): Flow<List<AchievementProgress>> =
+        achievementDao.observeAll().map { rows ->
+            val byId = rows.associateBy { it.id }
+            AchievementId.entries
+                .sortedBy { it.displayOrder }
+                .map { achId ->
+                    val row = byId[achId.name]
+                    AchievementProgress(
+                        id = achId,
+                        isUnlocked = row?.isUnlocked ?: false,
+                        unlockedAtEpochMs = row?.unlockedAtEpochMs,
+                        progressSteps = row?.progressSteps ?: 0,
+                        lifetimeCount = row?.lifetimeCount ?: 0,
+                        syncedWithPlayGames = row?.syncedWithPlayGames ?: true,
+                    )
+                }
+        }
+
     suspend fun loadMatchState(matchId: String): MatchState? = withContext(Dispatchers.IO) {
         val entity = matchDao.getById(matchId) ?: return@withContext null
         MatchSerialization.decodeMatch(entity.payloadJson)
+    }
+
+    suspend fun getWonModes(scope: PlaySessionType): Set<GameModeId> = withContext(Dispatchers.IO) {
+        val raw = statsDao.getByScope(scope.name)?.wonModesJson ?: return@withContext emptySet()
+        decodeStringSet(raw).mapNotNull { name -> GameModeId.entries.firstOrNull { it.name == name } }.toSet()
+    }
+
+    suspend fun getAllWonModes(): Set<GameModeId> = withContext(Dispatchers.IO) {
+        getWonModes(PlaySessionType.VIRTUAL_DARTS) + getWonModes(PlaySessionType.REAL_BOARD_SCORER)
+    }
+
+    suspend fun getVirtualStatsRecords(): Triple<Int, Int, Int?> = withContext(Dispatchers.IO) {
+        val v = statsDao.getByScope(PlaySessionType.VIRTUAL_DARTS.name)
+        Triple(v?.count180s ?: 0, v?.pubLegendWins ?: 0, v?.fastest501Darts)
     }
 
     suspend fun saveMatchProgress(
@@ -81,6 +138,334 @@ class GameRepository(
         }
     }
 
+    /**
+     * Applique un résultat d'évaluation de succès/événements/classements dans Room immédiatement,
+     * puis tente une synchronisation silencieuse avec Google Play Jeux si connecté.
+     * Retourne uniquement les succès nouvellement débloqués (pour `AchievementToastBanner`).
+     */
+    suspend fun applyAchievementEvaluation(
+        result: AchievementEvaluationResult,
+        sessionType: PlaySessionType,
+        activity: Activity? = null,
+    ): List<AchievementProgress> = withContext(Dispatchers.IO) {
+        if (result.isEmpty && result.newlyWonMode == null && !result.beatPubLegend &&
+            result.fast501Darts == null && result.best501ThreeDaX100 == null &&
+            result.highScoreValue == null && result.bobs27Value == null
+        ) {
+            return@withContext emptyList()
+        }
+
+        val now = clockMs()
+        val newlyUnlocked = mutableListOf<AchievementProgress>()
+
+        // 1. Mise à jour des enregistrements / modes gagnés sur PlayerStatsEntity
+        if (result.newlyWonMode != null || result.beatPubLegend ||
+            result.fast501Darts != null || result.best501ThreeDaX100 != null ||
+            result.highScoreValue != null || result.bobs27Value != null
+        ) {
+            val current = statsDao.getByScope(sessionType.name) ?: PlayerStatsEntity(scope = sessionType.name)
+            val wonModes = decodeStringSet(current.wonModesJson).toMutableSet()
+            result.newlyWonMode?.let { wonModes.add(it.name) }
+
+            val newFastest = when {
+                result.fast501Darts == null -> current.fastest501Darts
+                current.fastest501Darts == null -> result.fast501Darts
+                else -> min(current.fastest501Darts, result.fast501Darts)
+            }
+
+            statsDao.upsert(
+                current.copy(
+                    bestHighScore = max(current.bestHighScore, result.highScoreValue ?: 0),
+                    best501ThreeDaX100 = max(current.best501ThreeDaX100, result.best501ThreeDaX100 ?: 0L),
+                    fastest501Darts = newFastest,
+                    bobs27HighScore = max(current.bobs27HighScore, result.bobs27Value ?: 0),
+                    pubLegendWins = current.pubLegendWins + if (result.beatPubLegend) 1 else 0,
+                    wonModesJson = encodeStringSet(wonModes),
+                ),
+            )
+        }
+
+        // 2. Mise à jour des 25 succès dans Room (file d'attente syncedWithPlayGames = false)
+        val affectedIds = result.unlockedIds +
+            result.incrementalDeltas.keys +
+            result.lifetimeDeltas.keys +
+            result.absoluteSteps.keys
+
+        for (achId in affectedIds) {
+            val existing = achievementDao.getById(achId.name) ?: AchievementEntity(id = achId.name)
+            val lifetimeDelta = result.lifetimeDeltas[achId] ?: 0
+            val newLifetime = existing.lifetimeCount + lifetimeDelta
+
+            val incDelta = result.incrementalDeltas[achId] ?: 0
+            val absStep = result.absoluteSteps[achId]
+            val candidateSteps = when {
+                absStep != null -> max(existing.progressSteps, absStep)
+                incDelta > 0 -> existing.progressSteps + incDelta
+                else -> existing.progressSteps
+            }.coerceAtMost(achId.targetSteps)
+
+            val shouldUnlock = achId in result.unlockedIds ||
+                (achId.type == AchievementType.INCREMENTAL && candidateSteps >= achId.targetSteps)
+            val isNowUnlocked = existing.isUnlocked || shouldUnlock
+            val becameUnlockedNow = !existing.isUnlocked && isNowUnlocked
+            val progressChanged = candidateSteps > existing.progressSteps
+
+            val needsSync = !existing.syncedWithPlayGames || becameUnlockedNow || progressChanged
+            val updated = existing.copy(
+                isUnlocked = isNowUnlocked,
+                unlockedAtEpochMs = if (becameUnlockedNow) now else existing.unlockedAtEpochMs,
+                progressSteps = if (isNowUnlocked && achId.type == AchievementType.STANDARD) 1 else candidateSteps,
+                lifetimeCount = newLifetime,
+                syncedWithPlayGames = !needsSync,
+            )
+            achievementDao.upsert(updated)
+
+            if (becameUnlockedNow) {
+                newlyUnlocked += AchievementProgress(
+                    id = achId,
+                    isUnlocked = true,
+                    unlockedAtEpochMs = updated.unlockedAtEpochMs,
+                    progressSteps = updated.progressSteps,
+                    lifetimeCount = updated.lifetimeCount,
+                    syncedWithPlayGames = updated.syncedWithPlayGames,
+                )
+            }
+        }
+
+        // 3. Mise en file d'attente hors-ligne des événements Play Jeux
+        for ((eventId, delta) in result.eventsToIncrement) {
+            if (delta <= 0) continue
+            val existing = pendingEventDao.getById(eventId.name)
+            pendingEventDao.upsert(
+                PendingPlayEventEntity(
+                    eventId = eventId.name,
+                    pendingDelta = (existing?.pendingDelta ?: 0) + delta,
+                ),
+            )
+        }
+
+        // 4. Sync immédiate silencieuse si Play Jeux est connecté
+        if (activity != null && playGamesService?.connectionState?.value?.isAuthenticated == true) {
+            replayPendingSyncInternal(activity)
+            for ((lbId, score) in result.leaderboardScores) {
+                playGamesService.submitLeaderboardScore(activity, lbId, score)
+            }
+        }
+
+        newlyUnlocked
+    }
+
+    /**
+     * Rejoue tous les succès/événements hors-ligne et les meilleurs scores de classements.
+     */
+    suspend fun replayPendingSync(activity: Activity): Int = withContext(Dispatchers.IO) {
+        replayPendingSyncInternal(activity)
+    }
+
+    private suspend fun replayPendingSyncInternal(activity: Activity): Int {
+        val service = playGamesService ?: return 0
+        if (!service.connectionState.value.isAuthenticated) return 0
+
+        var syncedCount = 0
+        val pendingAchievements = achievementDao.getPendingSync()
+        for (row in pendingAchievements) {
+            val achId = AchievementId.entries.firstOrNull { it.name == row.id } ?: continue
+            val ok = if (achId.type == AchievementType.INCREMENTAL) {
+                val stepsOk = if (row.progressSteps > 0) {
+                    service.setAchievementSteps(activity, achId, row.progressSteps)
+                } else {
+                    true
+                }
+                val unlockOk = if (row.isUnlocked) service.unlockAchievement(activity, achId) else true
+                stepsOk && unlockOk
+            } else if (row.isUnlocked) {
+                service.unlockAchievement(activity, achId)
+            } else {
+                true
+            }
+            if (ok) {
+                achievementDao.markSynced(row.id)
+                syncedCount++
+            }
+        }
+
+        val pendingEvents = pendingEventDao.getAllPending()
+        for (ev in pendingEvents) {
+            val eventId = PlayEventId.entries.firstOrNull { it.name == ev.eventId } ?: continue
+            if (service.incrementEvent(activity, eventId, ev.pendingDelta)) {
+                pendingEventDao.deleteById(ev.eventId)
+                syncedCount++
+            }
+        }
+
+        // Soumission de sécurité des meilleurs records virtuels courants
+        val virtual = statsDao.getByScope(PlaySessionType.VIRTUAL_DARTS.name)
+        if (virtual != null) {
+            if (virtual.bestHighScore > 0) {
+                service.submitLeaderboardScore(activity, LeaderboardId.BEST_HIGH_SCORE, virtual.bestHighScore.toLong())
+            }
+            if (virtual.best501ThreeDaX100 > 0L) {
+                service.submitLeaderboardScore(activity, LeaderboardId.BEST_501_3DART_AVERAGE, virtual.best501ThreeDaX100)
+            }
+            virtual.fastest501Darts?.takeIf { it >= 9 }?.let {
+                service.submitLeaderboardScore(activity, LeaderboardId.FASTEST_501_DARTS, it.toLong())
+            }
+            if (virtual.count180s > 0) {
+                service.submitLeaderboardScore(activity, LeaderboardId.TOTAL_180S, virtual.count180s.toLong())
+            }
+            if (virtual.bobs27HighScore > 0) {
+                service.submitLeaderboardScore(activity, LeaderboardId.BOBS_27_HIGH_SCORE, virtual.bobs27HighScore.toLong())
+            }
+            if (virtual.pubLegendWins > 0) {
+                service.submitLeaderboardScore(activity, LeaderboardId.PUB_LEGEND_WINS, virtual.pubLegendWins.toLong())
+            }
+        }
+
+        return syncedCount
+    }
+
+    /**
+     * Exécute une synchronisation complète du Snapshot Cloud avec fusion déterministe
+     * puis persiste le résultat fusionné dans Room.
+     */
+    suspend fun syncCloudSave(activity: Activity): CloudSyncResult = withContext(Dispatchers.IO) {
+        val service = playGamesService ?: return@withContext CloudSyncResult.NotAuthenticated
+        val localPayload = buildCloudSavePayload()
+        val result = service.syncCloudSave(activity, localPayload)
+        if (result is CloudSyncResult.Success) {
+            applyCloudSavePayload(result.mergedPayload)
+            replayPendingSyncInternal(activity)
+        }
+        result
+    }
+
+    suspend fun buildCloudSavePayload(): CloudSavePayload = withContext(Dispatchers.IO) {
+        val scopes = listOf(PlaySessionType.VIRTUAL_DARTS.name, PlaySessionType.REAL_BOARD_SCORER.name)
+        val statsMap = buildMap {
+            for (scope in scopes) {
+                val entity = statsDao.getByScope(scope) ?: continue
+                put(
+                    scope,
+                    PlayerStatsSnapshot(
+                        matchesPlayed = entity.matchesPlayed,
+                        matchesWon = entity.matchesWon,
+                        totalDartsThrown = entity.totalDartsThrown,
+                        totalPointsScored = entity.totalPointsScored,
+                        totalFirst9Points = entity.totalFirst9Points,
+                        totalFirst9Darts = entity.totalFirst9Darts,
+                        bestCheckout = entity.bestCheckout,
+                        count180s = entity.count180s,
+                        count140Plus = entity.count140Plus,
+                        count100Plus = entity.count100Plus,
+                        recent3da = MatchSerialization.decodeFloatList(entity.recent3daJson),
+                        segmentCounts = MatchSerialization.decodeStringIntMap(entity.segmentCountsJson),
+                        bestHighScore = entity.bestHighScore,
+                        best501ThreeDaX100 = entity.best501ThreeDaX100,
+                        fastest501Darts = entity.fastest501Darts,
+                        bobs27HighScore = entity.bobs27HighScore,
+                        pubLegendWins = entity.pubLegendWins,
+                        wonModes = decodeStringSet(entity.wonModesJson),
+                    ),
+                )
+            }
+        }
+
+        val achMap = achievementDao.getAll().associate { row ->
+            row.id to AchievementProgressSnapshot(
+                isUnlocked = row.isUnlocked,
+                unlockedAtEpochMs = row.unlockedAtEpochMs,
+                progressSteps = row.progressSteps,
+                lifetimeCount = row.lifetimeCount,
+            )
+        }
+
+        val favSnapshots = favoriteDao.getAllIncludingDeleted().map { fav ->
+            RulesFavoriteSnapshot(
+                id = fav.id,
+                name = fav.name,
+                sessionType = fav.sessionType,
+                mode = fav.mode,
+                rulesJson = fav.rulesJson,
+                createdAtEpochMs = fav.createdAtEpochMs,
+                updatedAtEpochMs = fav.updatedAtEpochMs,
+                isDeleted = fav.isDeleted,
+            )
+        }
+
+        val unlockedCosmetics = statsDao.getByScope(PlaySessionType.VIRTUAL_DARTS.name)
+            ?.unlockedCosmeticsJson
+            ?.let { decodeStringSet(it) }
+            ?: emptySet()
+
+        CloudSavePayload(
+            updatedAtEpochMs = clockMs(),
+            stats = statsMap,
+            achievements = achMap,
+            rulesFavorites = favSnapshots,
+            unlockedCosmeticIds = unlockedCosmetics,
+        )
+    }
+
+    private suspend fun applyCloudSavePayload(merged: CloudSavePayload) {
+        val cosmeticJson = encodeStringSet(merged.unlockedCosmeticIds)
+        for ((scope, snap) in merged.stats) {
+            val existingHeatmap = statsDao.getByScope(scope)?.heatmapPointsJson ?: "[]"
+            statsDao.upsert(
+                PlayerStatsEntity(
+                    scope = scope,
+                    matchesPlayed = snap.matchesPlayed,
+                    matchesWon = snap.matchesWon,
+                    totalDartsThrown = snap.totalDartsThrown,
+                    totalPointsScored = snap.totalPointsScored,
+                    totalFirst9Points = snap.totalFirst9Points,
+                    totalFirst9Darts = snap.totalFirst9Darts,
+                    bestCheckout = snap.bestCheckout,
+                    count180s = snap.count180s,
+                    count140Plus = snap.count140Plus,
+                    count100Plus = snap.count100Plus,
+                    recent3daJson = MatchSerialization.encodeFloatList(snap.recent3da),
+                    segmentCountsJson = MatchSerialization.encodeStringIntMap(snap.segmentCounts),
+                    heatmapPointsJson = existingHeatmap,
+                    bestHighScore = snap.bestHighScore,
+                    best501ThreeDaX100 = snap.best501ThreeDaX100,
+                    fastest501Darts = snap.fastest501Darts,
+                    bobs27HighScore = snap.bobs27HighScore,
+                    pubLegendWins = snap.pubLegendWins,
+                    wonModesJson = encodeStringSet(snap.wonModes),
+                    unlockedCosmeticsJson = if (scope == PlaySessionType.VIRTUAL_DARTS.name) cosmeticJson else "[]",
+                ),
+            )
+        }
+
+        val achEntities = merged.achievements.mapNotNull { (id, snap) ->
+            if (AchievementId.entries.none { it.name == id }) return@mapNotNull null
+            val existing = achievementDao.getById(id)
+            AchievementEntity(
+                id = id,
+                isUnlocked = snap.isUnlocked,
+                unlockedAtEpochMs = snap.unlockedAtEpochMs,
+                progressSteps = snap.progressSteps,
+                lifetimeCount = snap.lifetimeCount,
+                syncedWithPlayGames = existing?.syncedWithPlayGames ?: true,
+            )
+        }
+        if (achEntities.isNotEmpty()) achievementDao.upsertAll(achEntities)
+
+        val favEntities = merged.rulesFavorites.map { fav ->
+            RulesFavoriteEntity(
+                id = fav.id,
+                name = fav.name,
+                sessionType = fav.sessionType,
+                mode = fav.mode,
+                rulesJson = fav.rulesJson,
+                createdAtEpochMs = fav.createdAtEpochMs,
+                updatedAtEpochMs = fav.updatedAtEpochMs,
+                isDeleted = fav.isDeleted,
+            )
+        }
+        if (favEntities.isNotEmpty()) favoriteDao.upsertAll(favEntities)
+    }
+
     suspend fun deleteMatch(matchId: String) = withContext(Dispatchers.IO) {
         matchDao.deleteById(matchId)
     }
@@ -107,6 +492,7 @@ class GameRepository(
             rulesJson = MatchSerialization.encodeRules(rules),
             createdAtEpochMs = existing?.createdAtEpochMs ?: now,
             updatedAtEpochMs = now,
+            isDeleted = false,
         )
         favoriteDao.upsert(entity)
         entity.toDomain()
@@ -122,7 +508,7 @@ class GameRepository(
     }
 
     suspend fun deleteFavorite(id: String) = withContext(Dispatchers.IO) {
-        favoriteDao.deleteById(id)
+        favoriteDao.markDeleted(id, clockMs())
     }
 
     suspend fun resetStats(scope: PlaySessionType?) = withContext(Dispatchers.IO) {
@@ -177,7 +563,6 @@ class GameRepository(
             }
         }
 
-        // Conserve les 400 derniers impacts pour garder la Heatmap rapide et légère
         val trimmedHeatmap = if (heatmap.size > 400) heatmap.takeLast(400) else heatmap
         val recent3da = MatchSerialization.decodeFloatList(current.recent3daJson).toMutableList()
         recent3da.add(primaryHuman.threeDartAverage)
@@ -201,6 +586,13 @@ class GameRepository(
             ),
         )
     }
+
+    private fun decodeStringSet(raw: String): Set<String> = runCatching {
+        MatchSerialization.json.decodeFromString<List<String>>(raw).toSet()
+    }.getOrDefault(emptySet())
+
+    private fun encodeStringSet(values: Set<String>): String =
+        MatchSerialization.json.encodeToString(values.toList().sorted())
 
     private fun SavedMatchEntity.toSummary(): SavedMatchSummary {
         val decoded = MatchSerialization.decodeMatch(payloadJson)
@@ -249,16 +641,21 @@ class GameRepository(
         )
 
     companion object {
+        private fun titleCaseEnum(raw: String): String =
+            raw.lowercase().split('_').joinToString(" ") { part ->
+                part.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+            }
+
         fun buildMatchTitle(rules: DartRulesConfig): String = when (rules.mode) {
-            GameModeId.X01 -> "${rules.x01StartScore} ${rules.x01OutMode.name.replace('_', ' ')}"
-            GameModeId.CRICKET -> "Cricket ${rules.cricketMode.name.replace('_', ' ')}"
+            GameModeId.X01 -> "${rules.x01StartScore} ${titleCaseEnum(rules.x01OutMode.name)}"
+            GameModeId.CRICKET -> "Cricket ${titleCaseEnum(rules.cricketMode.name)}"
             GameModeId.AROUND_THE_CLOCK -> "Around the Clock"
             GameModeId.SHANGHAI -> "Shanghai ${rules.shanghaiStartRound}-${rules.shanghaiEndRound}"
             GameModeId.KILLER -> "Killer (${rules.killerStartingLives} lives)"
             GameModeId.HALVE_IT -> "Halve-It"
             GameModeId.BOBS_27 -> "Bob's 27"
             GameModeId.HIGH_SCORE -> "High Score (${rules.highScoreVisits})"
-            GameModeId.CUSTOM -> rules.customName.ifBlank { "Custom ${rules.customBaseType.name}" }
+            GameModeId.CUSTOM -> rules.customName.ifBlank { "Custom ${titleCaseEnum(rules.customBaseType.name)}" }
         }
     }
 }

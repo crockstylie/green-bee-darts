@@ -1,10 +1,12 @@
 package fr.antoinehory.greenbeedarts.ui.game
 
+import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.antoinehory.greenbeedarts.GreenBeeApplication
 import fr.antoinehory.greenbeedarts.data.audio.PubSoundEvent
+import fr.antoinehory.greenbeedarts.domain.achievement.AchievementEvaluator
 import fr.antoinehory.greenbeedarts.domain.ai.PubBotPolicy
 import fr.antoinehory.greenbeedarts.domain.board.DartSegment
 import fr.antoinehory.greenbeedarts.domain.board.RingType
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 import java.util.UUID
 
 /**
@@ -109,6 +112,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var botTurnJob: Job? = null
     private var recordedStatsMatchId: String? = null
     private var momentCounter: Long = 0L
+    private var usedSensorInMatch: Boolean = false
+    private var hostActivityRef: WeakReference<Activity>? = null
+
+    fun attachHostActivity(activity: Activity?) {
+        hostActivityRef = activity?.let { WeakReference(it) }
+    }
 
     init {
         viewModelScope.launch {
@@ -136,6 +145,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun startMatch(config: MatchLaunchConfig, sensorAvailable: Boolean) {
         cancelRunningJobs()
         lastConfig = config
+        usedSensorInMatch = false
 
         viewModelScope.launch {
             val prefs = preferencesRepository.preferencesFlow.first()
@@ -238,6 +248,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        if (!_uiState.value.touchOnlyAim && _uiState.value.sensorAvailable) {
+            usedSensorInMatch = true
+        }
         launchBallisticThrow(
             input = ThrowInput(
                 aimX = aimX,
@@ -387,6 +400,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 feedback = updatedMatch.lastFeedback,
             )
 
+            // Évaluation pure des succès/événements sur lancer humain virtuel (anti-triche strict)
+            if (!fromBot) {
+                val throwRecord = updatedMatch.currentVisitThrows.lastOrNull()
+                    ?: updatedMatch.history.lastOrNull()?.throws?.lastOrNull()
+                if (throwRecord != null) {
+                    val eval = AchievementEvaluator.evaluateThrow(latestMatch, updatedMatch, throwRecord)
+                    if (!eval.isEmpty) {
+                        val unlocked = gameRepository.applyAchievementEvaluation(
+                            result = eval,
+                            sessionType = updatedMatch.sessionType,
+                            activity = hostActivityRef?.get(),
+                        )
+                        app.emitAchievementToasts(unlocked)
+                    }
+                }
+            }
+
             val banner = when {
                 result.isRobinHood -> "ROBIN HOOD!"
                 result.isBounceOut -> "WIRE BOUNCE!"
@@ -467,6 +497,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 state = state,
                 recordFinishedStats = isFirstFinish,
             )
+            if (isFirstFinish) {
+                val wonModes = gameRepository.getAllWonModes()
+                val (total180s, pubLegendWins, _) = gameRepository.getVirtualStatsRecords()
+                val eval = AchievementEvaluator.evaluateMatchFinished(
+                    state = state,
+                    usedSensorAim = usedSensorInMatch,
+                    previouslyWonModes = wonModes,
+                    total180sAfterMatch = total180s,
+                    pubLegendWinsAfterMatch = pubLegendWins,
+                )
+                val unlocked = gameRepository.applyAchievementEvaluation(
+                    result = eval,
+                    sessionType = state.sessionType,
+                    activity = hostActivityRef?.get(),
+                )
+                app.emitAchievementToasts(unlocked)
+            }
         }
     }
 

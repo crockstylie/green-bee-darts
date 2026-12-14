@@ -23,6 +23,11 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.GreenBeeDarts.Starting">
+        <!-- Google Play Games Services v2 (ADR-011 : clé blindée translatable="false") -->
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/pgs_app_id" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

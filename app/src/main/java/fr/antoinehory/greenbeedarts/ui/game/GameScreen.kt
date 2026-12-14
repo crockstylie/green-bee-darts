@@ -95,6 +95,12 @@ fun GameRoute(
     val view = LocalView.current
 
     val sensorController = remember(context) { AimSensorController(context.applicationContext) }
+    val hostActivity = context as? Activity
+
+    DisposableEffect(hostActivity) {
+        viewModel.attachHostActivity(hostActivity)
+        onDispose { viewModel.attachHostActivity(null) }
+    }
 
     LaunchedEffect(launchConfig) {
         viewModel.startMatch(launchConfig, sensorAvailable = sensorController.isSensorAvailable)
