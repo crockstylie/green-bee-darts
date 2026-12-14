@@ -1,0 +1,448 @@
+package fr.antoinehory.greenbeedarts.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import fr.antoinehory.greenbeedarts.R
+import fr.antoinehory.greenbeedarts.domain.board.DartSegment
+import fr.antoinehory.greenbeedarts.domain.model.DartThrowRecord
+import fr.antoinehory.greenbeedarts.domain.model.MatchState
+import fr.antoinehory.greenbeedarts.domain.rules.CheckoutCalculator
+import fr.antoinehory.greenbeedarts.domain.rules.GameModeId
+import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
+import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
+import java.util.Locale
+
+/**
+ * Ardoise craie à **hauteurs strictement figées** pour que la cible ne bouge jamais d'un pixel
+ * pendant le remplissage de la volée (X01 et Cricket).
+ */
+@Composable
+fun ChalkboardScoreHeader(
+    match: MatchState,
+    checkoutSuggestion: List<DartSegment>,
+    modifier: Modifier = Modifier,
+) {
+    ChalkboardFrame(modifier = modifier.fillMaxWidth(), contentPadding = 10.dp) {
+        when (match.rules.mode) {
+            GameModeId.CRICKET -> CricketChalkboard(match = match)
+            else -> X01Chalkboard(match = match, checkoutSuggestion = checkoutSuggestion)
+        }
+    }
+}
+
+@Composable
+private fun VisitDartPips(
+    throws: List<DartThrowRecord>,
+    brassLight: Color,
+    emerald: Color,
+    chalkText: Color,
+    chalkMuted: Color,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (i in 0 until 3) {
+            val thrown = throws.getOrNull(i)
+            Box(
+                modifier = Modifier
+                    .width(40.dp)
+                    .height(22.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(if (thrown != null) emerald else chalkMuted.copy(alpha = 0.14f))
+                    .border(
+                        width = 1.dp,
+                        color = if (thrown != null) brassLight else chalkMuted.copy(alpha = 0.4f),
+                        shape = RoundedCornerShape(5.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = thrown?.segment?.shortLabel ?: "·",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (thrown != null) FontWeight.Bold else FontWeight.Normal,
+                    color = if (thrown != null) chalkText else chalkMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun X01Chalkboard(
+    match: MatchState,
+    checkoutSuggestion: List<DartSegment>,
+) {
+    val ambience = LocalCosmeticLoadout.current.pubAmbience
+    val brassLight = ambience.brassLightHex.toComposeColor()
+    val chalkText = ambience.chalkTextHex.toComposeColor()
+    val chalkMuted = ambience.chalkMutedHex.toComposeColor()
+    val emerald = ambience.emeraldBannerHex.toComposeColor()
+    val player = match.currentPlayer
+    val outLabel = match.rules.x01OutMode.name.replace('_', ' ')
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Ligne 1 figée (24.dp) : mode + 3 témoins de volée
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${match.rules.x01StartScore} $outLabel • ${stringResource(R.string.game_visit, match.currentVisitNumber)}",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = brassLight,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+            VisitDartPips(
+                throws = match.currentVisitThrows,
+                brassLight = brassLight,
+                emerald = emerald,
+                chalkText = chalkText,
+                chalkMuted = chalkMuted,
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // Ligne 2 figée (46.dp) : score principal + 3DA
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "${player.name}:",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = chalkMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Text(
+                    text = "${player.score}",
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 38.sp,
+                        lineHeight = 40.sp,
+                    ),
+                    color = chalkText,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${stringResource(R.string.game_3da)}: ${String.format(Locale.US, "%.1f", player.threeDartAverage)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = brassLight,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                if (match.rules.legsToWinSet > 1 || match.rules.setsToWinMatch > 1) {
+                    Text(
+                        text = "S${player.setsWon}/${match.rules.setsToWinMatch} • L${player.legsWon}/${match.rules.legsToWinSet}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chalkMuted,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(
+            color = chalkMuted.copy(alpha = 0.22f),
+            modifier = Modifier.padding(vertical = 3.dp),
+        )
+
+        // Ligne 3 figée (22.dp) : checkout suggéré OU scores adverses (jamais d'apparition/disparition)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (match.rules.showCheckoutHint && checkoutSuggestion.isNotEmpty()) {
+                Text(
+                    text = "${stringResource(R.string.game_suggestion)}: ${CheckoutCalculator.format(checkoutSuggestion)}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = brassLight,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else if (match.players.size > 1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    match.players.forEachIndexed { idx, p ->
+                        if (idx != match.currentPlayerIndex) {
+                            Text(
+                                text = "${p.name}: ${p.score}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = chalkMuted,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = "${stringResource(R.string.game_left)}: ${player.score}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chalkMuted.copy(alpha = 0.7f),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CricketChalkboard(match: MatchState) {
+    val ambience = LocalCosmeticLoadout.current.pubAmbience
+    val brassLight = ambience.brassLightHex.toComposeColor()
+    val chalkText = ambience.chalkTextHex.toComposeColor()
+    val chalkMuted = ambience.chalkMutedHex.toComposeColor()
+    val emerald = ambience.emeraldBannerHex.toComposeColor()
+    val numbers = match.activeCricketNumbers.ifEmpty { match.rules.cricketNumbers }
+    val visiblePlayers = match.players.take(4)
+    val marksToClose = match.rules.cricketMarksToClose.coerceIn(1, 5)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Ligne d'en-tête figée (24.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "CRICKET • ${match.rules.cricketMode.name.replace('_', ' ')}",
+                style = MaterialTheme.typography.labelSmall,
+                color = brassLight,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+            VisitDartPips(
+                throws = match.currentVisitThrows,
+                brassLight = brassLight,
+                emerald = emerald,
+                chalkText = chalkText,
+                chalkMuted = chalkMuted,
+            )
+        }
+
+        Spacer(Modifier.height(5.dp))
+
+        // En-têtes colonnes joueurs (hauteur figée 24.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "#",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = chalkMuted,
+                modifier = Modifier.width(38.dp),
+                textAlign = TextAlign.Center,
+            )
+            visiblePlayers.forEach { p ->
+                val isCurrent = p.id == match.currentPlayer.id
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isCurrent) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(brassLight),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        text = "${p.name.take(8)}  ${p.score}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        color = if (isCurrent) brassLight else chalkText,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(
+            color = brassLight.copy(alpha = 0.28f),
+            modifier = Modifier.padding(vertical = 3.dp),
+        )
+
+        // Lignes cibles (hauteur figée 27.dp chacune + 3 symboles craie/laiton lisibles)
+        numbers.forEach { target ->
+            val allPlayersClosed = visiblePlayers.all { (it.cricketMarks[target] ?: 0) >= marksToClose }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(27.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (target == 25) "B" else target.toString(),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = if (allPlayersClosed) chalkMuted.copy(alpha = 0.45f) else brassLight,
+                    modifier = Modifier.width(38.dp),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                visiblePlayers.forEach { p ->
+                    val marks = (p.cricketMarks[target] ?: 0).coerceIn(0, marksToClose)
+                    CricketThreeMarksCell(
+                        marks = marks,
+                        marksToClose = marksToClose,
+                        chalkColor = chalkText,
+                        brassColor = brassLight,
+                        mutedColor = chalkMuted,
+                        dimmed = allPlayersClosed,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(24.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Cellule Cricket affichant explicitement **3 grands symboles de marquage** (ou [marksToClose] en custom) :
+ * - Emplacements non touchés : petits ronds discrets.
+ * - Touches 1 & 2 : barres craie épaisses inclinées, bien lisibles à bout de bras.
+ * - Nombre fermé (3/3) : 3 barres **or laiton** encerclées dans une capsule dorée !
+ * Hauteur constante garantie (zéro décalage de police, zéro mouvement de cible).
+ */
+@Composable
+private fun CricketThreeMarksCell(
+    marks: Int,
+    marksToClose: Int,
+    chalkColor: Color,
+    brassColor: Color,
+    mutedColor: Color,
+    dimmed: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val isClosed = marks >= marksToClose
+    Canvas(modifier = modifier) {
+        val count = marksToClose.coerceIn(1, 5)
+        val slotSpacing = if (count <= 3) 14.dp.toPx() else 10.dp.toPx()
+        val totalSpan = (count - 1) * slotSpacing
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val alphaMult = if (dimmed) 0.45f else 1f
+
+        // Capsule laiton autour des 3 symboles lorsque le nombre est fermé
+        if (isClosed) {
+            val padX = 11.dp.toPx()
+            val halfH = 9.dp.toPx()
+            drawRoundRect(
+                color = brassColor.copy(alpha = 0.16f * alphaMult),
+                topLeft = Offset(cx - totalSpan / 2f - padX, cy - halfH),
+                size = Size(totalSpan + padX * 2f, halfH * 2f),
+                cornerRadius = CornerRadius(halfH, halfH),
+            )
+            drawRoundRect(
+                color = brassColor.copy(alpha = 0.90f * alphaMult),
+                topLeft = Offset(cx - totalSpan / 2f - padX, cy - halfH),
+                size = Size(totalSpan + padX * 2f, halfH * 2f),
+                cornerRadius = CornerRadius(halfH, halfH),
+                style = Stroke(width = 1.6.dp.toPx()),
+            )
+        }
+
+        val slashHalfH = 6.2.dp.toPx()
+        val slashLeanX = 2.6.dp.toPx()
+        val activeColor = (if (isClosed) brassColor else chalkColor).copy(alpha = alphaMult)
+        val inactiveColor = mutedColor.copy(alpha = 0.28f * alphaMult)
+
+        for (i in 0 until count) {
+            val x = cx - totalSpan / 2f + i * slotSpacing
+            if (i < marks) {
+                // Symbole craie/laiton franc et épais
+                drawLine(
+                    color = activeColor,
+                    start = Offset(x - slashLeanX, cy + slashHalfH),
+                    end = Offset(x + slashLeanX, cy - slashHalfH),
+                    strokeWidth = 3.0.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            } else {
+                // Emplacement libre discret
+                drawCircle(
+                    color = inactiveColor,
+                    radius = 2.6.dp.toPx(),
+                    center = Offset(x, cy),
+                )
+            }
+        }
+    }
+}

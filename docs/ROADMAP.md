@@ -1,0 +1,105 @@
+# ROADMAP.md — Suivi d'Avancement du Projet (6 Lots) — Green Bee Darts
+
+> L'agent IA doit consulter ce fichier avant chaque session, proposer 3 à 5 suggestions avant d'entamer un nouveau Lot, et ne jamais démarrer le Lot `N+1` avant validation complète des tests du Lot `N`.
+
+Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
+
+---
+
+## Lot 1 : Socle, Géométrie WDF/PDC, Moteur Pur (X01 + Cricket), Capteurs 1 Main, Canvas 2.5D & Mode Compteur
+- [x] Initialisation du projet Android `fr.antoinehory.greenbeedarts` (`gradle/libs.versions.toml`, `app/build.gradle.kts`, `AndroidManifest.xml`, `GreenBeeApplication`, R8 global, `app/src/main/keepRules/rules.keep`)
+- [x] Création des assets XML de démarrage (`ic_launcher_foreground.xml`, `ic_launcher_background.xml` thème abeille verte/cible, `themes.xml` Splash Screen Android 12+)
+- [x] Architecture cosmétique prête pour le futur (`domain/cosmetics/CosmeticModels.kt`, `CosmeticCatalog.kt` avec set `GREEN_BEE_CLASSIC`)
+- [x] Implémentation du cœur géométrique & physique pur Kotlin (`domain/board/`, `domain/physics/`) :
+  - `DartboardGeometry` (dimensions exactes WDF/PDC, conversion coordonnées ↔ `DartSegment`)
+  - `DartBallisticsEngine` (trajectoire 2.5D, gravité selon puissance, 4 niveaux de `DifficultyLevel`, rebonds sur fils `wireBounceEnabled` et collisions `dartCollisionEnabled` activables/désactivables)
+- [x] Implémentation du moteur de règles pur Kotlin (`domain/rules/`) :
+  - `DartRuleEngine` (architecture modulaire à handlers + pile `Undo` illimitée, partagé Jeu Virtuel & Mode Compteur)
+  - `X01RuleHandler` (301/501/701/custom, Straight/Double/Master In & Out, Sets/Legs, Bust) + `CheckoutCalculator`
+  - `CricketRuleHandler` (Standard, Cut-Throat, No-Score, Random Cricket)
+- [x] Implémentation contrôle à 1 main (`data/sensors/AimSensorController.kt`) :
+  - `Sensor.TYPE_GAME_ROTATION_VECTOR`, calibration relative, filtre passe-bas, verrouillage anti-recul (`60–80 ms`), fallback tactile automatique, arrêt strict hors visée
+- [x] UI Pub V1 (`ui/game/`, `ui/components/`) :
+  - `DartboardCanvas` (cible 2D haute précision mise en cache + fléchettes 2.5D + animation vol/bounce-out + **loupe de précision appui long ×2.5 cerclée laiton** en Mode Compteur)
+  - `BeennessPowerSlider` (plaque laiton rivetée, glissement pouce vers le bas, jauge pinte *Beenness* + sweet spot, boutons `CALIBRER`/`UNDO`, mode Gaucher/Droitier)
+  - `ChalkboardScoreHeader` (ardoise craie X01 + checkout / tableau colonnes Cricket avec `/`, `X`, `⊗`)
+  - `HomeScreen`, `SetupScreen` V1 (Solo / Pass & Play, Virtuel / Compteur) et `GameScreen`
+- [x] Tests unitaires JVM exhaustifs (`DartboardGeometryTest`, `DartBallisticsEngineTest`, `X01RuleHandlerTest`, `CricketRuleHandlerTest`, `CheckoutCalculatorTest`) — **25/25 verts**
+
+---
+
+## Lot 2 : Catalogue Complet des 8 Variantes, Éditeur Custom, Bots IA, Persistance Room & Statistiques
+- [ ] Implémentation des 6 autres handlers de règles (`domain/rules/handlers/`) + mode Custom :
+  - `AroundTheClockRuleHandler` (ordres, bonus double/triple, filtres anneaux)
+  - `ShanghaiRuleHandler` (victoire instantanée Shanghai)
+  - `KillerRuleHandler` (numéro personnel, vies, suicide optionnel)
+  - `HalveItRuleHandler` (séquence configurable, division par 2)
+  - `Bobs27RuleHandler` (séquence doubles, mode élimination ou entraînement)
+  - `HighScoreRuleHandler` (nombre de volées configurable)
+  - **Éditeur Custom** complet dans `SetupScreen` + sauvegarde en **Favoris nommés** (`RulesFavoriteEntity`)
+- [ ] Implémentation des Bots IA (`domain/ai/PubBotPolicy.kt`) :
+  - 4 profils alignés sur `DifficultyLevel` (choix stratégique X01/Cricket/Variantes + dispersion réaliste + pause/vitesse de tour réglable)
+- [ ] Création de la base Room (`data/local/AppDatabase.kt`) :
+  - `SavedMatchEntity` & `MatchDao` (sauvegarde automatique en cours + reprise depuis l'accueil + historique volée par volée)
+  - `PlayerStatsEntity` & `StatsDao` (séparation stats Virtuel vs Mode Compteur, 3DA, First-9, checkout max, 180s, distribution segments pour Heatmap)
+  - `RulesFavoriteEntity` & `RulesFavoriteDao`
+- [ ] Création de `UserPreferencesRepository` (DataStore) & `SettingsScreen` :
+  - Sensibilité capteurs de confort, mode tactile pur, mode droitier/gaucher, réalisme physique (fils/collisions), `keepScreenOn` + **Mode Éco Batterie** (dimming auto Mode Compteur)
+- [ ] Création de `StatsScreen` :
+  - Graphiques Compose `Canvas` (évolution 3DA, répartition segments, **Heatmap d'impacts sur la cible**, historique dépliable des parties)
+- [ ] Tests unitaires JVM de toutes les variantes, de l'éditeur custom et de `PubBotPolicy` + tests instrumentés Room
+
+---
+
+## Lot 3 : Direction Artistique Pub *Beenness*, Audio PCM, Haptique, Optimisation Batterie, Règles, `InfoScreen` & i18n (5 Langues)
+- [ ] Finition visuelle Pub Irlandais *Beenness* (`GreenBeeTheme`) :
+  - Boiseries sombres AMOLED, textures ardoise/craie subtiles en Canvas, mousse animée de la pinte *Beenness*, badges laiton, transitions douces respectant l'option « Réduire les animations »
+- [ ] Synthèse Audio PCM Kotlin pur (`data/audio/PubSoundEngine.kt`, `AudioTrack MODE_STATIC`) :
+  - Impact sisal, rebond métallique sur fil, collision *Robin Hood*, mousse/verre *Beenness*, cloche de pub, fanfare 180 & Checkout + retours haptiques calibrés
+- [ ] Audit & optimisation Batterie (`keepScreenOn`) :
+  - Vérification 0 capteur actif hors visée, 0 recomposition au repos (`drawWithCache`), dimming automatique après `90 s` en Mode Compteur
+- [ ] Création de `RulesScreen` :
+  - Codex interactif des 8 variantes + calculateur interactif de Checkout X01 + accès rapide `[?]` en pleine partie
+- [ ] Création de `InfoScreen` (aligné standard développeur Antoine Crock Hory) :
+  - Liens `antoinehory.fr`, `contact@antoinehory.fr`, soutien PayPal (`paypal.me/kuroku`), notation 5 ⭐ Play Store (`fr.antoinehory.greenbeedarts`), catalogue `pub:Crock`, 6 icônes vectorielles XML réseaux sociaux, version dynamique via `PackageManager`, résumé confidentialité
+- [ ] Traduction complète en **5 langues** : `values/` (EN défaut), `values-fr/`, `values-de/`, `values-es/`, `values-pt/` + `locales_config.xml` + sélecteur de langue in-app (`FR | EN | DE | ES | PT`)
+- [ ] Audit Edge-to-Edge, UI adaptative et vérification build Release R8 (`:app:assembleRelease`)
+
+---
+
+## Lot 4 : Intégration Google Play Jeux v2 Complète (25 Succès, 6 Classements, 8 Événements, Snapshots Cloud)
+- [ ] Ajout de `com.google.android.gms:play-services-games-v2` et initialisation `PlayGamesSdk.initialize()` dans `GreenBeeApplication`
+- [ ] Configuration blindée `res/values/games-ids.xml` (`translatable="false"`, `pgs_app_id`, fallback Kotlin) + création de `AchievementEntity` / `AchievementDao`
+- [ ] Implémentation du catalogue des **25 Succès (1 000 XP)** dans `domain/achievement/` :
+  - Standards, Incrémentiels et Secrets, garde stricte joueur humain + `EligibilityScope` (`VIRTUAL_ONLY`, `SCORER_ONLY`, `ANY_MODE`)
+  - Compteurs à vie infinis (`lifetimeCount`) + rangs de maîtrise locaux (*Cuivre → Laiton → Argent → Or → Beenness Reserve*)
+  - Bannière toast style sous-bock `AchievementToastBanner` en partie
+- [ ] Implémentation des **6 Classements (`LeaderboardsClient`)** et **8 Événements (`EventsClient`)** (soumission asynchrone filtrée mode virtuel humain)
+- [ ] Implémentation de la **Sauvegarde Cloud (`SnapshotsClient`)** :
+  - Sérialisation compacte `CloudSavePayload` (stats, 25 succès, favoris de règles, futur `unlockedCosmeticIds`)
+  - Résolution de conflit déterministe `CloudSaveMerger` (max sur records/compteurs, union horodatée sur favoris)
+  - Bouton de synchronisation manuelle + bloc diagnostic PGS v2 dans `StatsScreen` / `SettingsScreen` + accès directs UI natives Play Jeux (Succès & Classements)
+- [ ] Tests unitaires JVM sur `AchievementEvaluator` (dont anti-triche Mode Compteur & Bots) et `CloudSaveMerger`
+
+---
+
+## Lot 5 : Multijoueur Local sans Internet (Google Nearby Connections `P2P_STAR`)
+- [ ] Ajout de `com.google.android.gms:play-services-nearby` dans `libs.versions.toml`
+- [ ] Définition de `MultiplayerTransport` et `MultiplayerProtocol` (JSON `kotlinx.serialization`)
+- [ ] Implémentation de `NearbyTransport` (`Strategy.P2P_STAR`) :
+  - **Mode Virtuel** : l'hôte fait autorité sur `DartRuleEngine` et `DartBallisticsEngine` ; les clients envoient leur `ThrowInput` et rejouent l'animation 2.5D canonique reçue
+  - **Mode Compteur partagé** : un appareil saisit sur la cible interactive (avec loupe) et les autres affichent l'ardoise de score + cible en temps réel (possibilité de passer la main de saisie)
+- [ ] Gestion pédagogique des permissions Android 10–16 (`BLUETOOTH_*`, `NEARBY_WIFI_DEVICES`, `ACCESS_FINE_LOCATION` API 29–30) uniquement à l'ouverture du salon
+- [ ] Création de `LobbyScreen` (hôte/client, PIN de table à 4 chiffres, manifeste des règles partagées, reconnexion ou reprise locale en cas de micro-coupure)
+- [ ] Tests de protocole sérialisation/désérialisation et vérification sur 2 appareils physiques
+
+---
+
+## Lot 6 : Générateur Automatisé d'Assets Play Store & Play Console + Recettage Final Release
+- [ ] Implémentation de la suite JVM `app/src/test/.../tools/` + tâche Gradle `./gradlew :app:generatePlayStoreAssets` :
+  - `PlayStoreGraphicsRenderer` : génération haute précision `play_store_icon_512x512.png`, `play_store_feature_graphic_1024x500.png`, 25 icônes succès `512×512`, 6 icônes classements `512×512`, 8 icônes événements `512×512`, et **5 screenshots marketing `1080×1920` dans les 5 langues (`en-US`, `fr-FR`, `de-DE`, `es-ES`, `pt-PT`)**
+  - `PlayStoreCopyCatalog` : génération synchronisée de `PLAY_STORE.md` et `docs/play_store_assets/metadata/<locale>/*.txt` avec assertions de longueur Play Store
+  - `ReleaseNotesCatalog` : génération de `RELEASE_NOTES_PLAY_CONSOLE.txt` (15+ balises locales XML, assertion ≤ 500 car.)
+  - `PlayConsoleZipPackager` : génération des 3 CSV officiels sans en-tête/virgule + 6 archives `.zip` prêtes à l'import Play Console (`ONLY_EN`, `ONLY_FR`, `EN_plus_FR`, `FR_plus_EN`, `default_EN_5langs`, `default_FR_5langs`)
+- [ ] Vérification complète de l'import ZIP dans la Play Console, branchement des vrais IDs (`games-ids.xml` + repli Kotlin) et ajout des certificats SHA-1 (Debug, Upload, Play App Signing)
+- [ ] Recettage complet sur appareil réel : build AAB Release signé (`:app:bundleRelease`), R8, Play Games v2 (succès, classements, événements, Snapshots), capteurs 1 main, Mode Compteur + loupe, batterie `keepScreenOn`, Nearby 2 téléphones

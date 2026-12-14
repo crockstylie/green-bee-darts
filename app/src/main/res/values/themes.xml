@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème principal sombre façon Pub Irlandais OLED -->
+    <style name="Theme.GreenBeeDarts" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/pub_wood_dark</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Splash Screen Android 12+ -->
+    <style name="Theme.GreenBeeDarts.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/pub_emerald_deep</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.GreenBeeDarts</item>
+    </style>
+</resources>

@@ -1,0 +1,7 @@
+# Règles R8 / ProGuard — Green Bee Darts
+# AGP 9 fusionne automatiquement les fichiers de src/main/keepRules.
+
+# Conformité Play Console Edge-to-Edge API 35+
+-keepclassmembers class androidx.activity.EdgeToEdge {
+    public static void enable(...);
+}

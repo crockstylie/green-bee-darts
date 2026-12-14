@@ -1,0 +1,63 @@
+<en-US>
+🎯 Welcome to Green Bee Darts (v1.0.0)!
+• One-hand Irish pub darts powered by motion sensors (plus touch fallback) & Beenness pull-to-throw gauge.
+• Full real-board scorer mode with long-press precision magnifier & battery-saving keep-screen-on.
+• 8 variants (X01, Cricket, Around the Clock, Shanghai, Killer, Halve-It, Bob's 27, High Score) + custom rules.
+• Pass & Play, offline Nearby multiplayer & full Google Play Games (25 achievements, 6 leaderboards, cloud saves).
+</en-US>
+<en-GB>
+🎯 Welcome to Green Bee Darts (v1.0.0)!
+• One-hand Irish pub darts powered by motion sensors (plus touch fallback) & Beenness pull-to-throw gauge.
+• Full real-board scorer mode with long-press precision magnifier & battery-saving keep-screen-on.
+• 8 variants (X01, Cricket, Around the Clock, Shanghai, Killer, Halve-It, Bob's 27, High Score) + custom rules.
+• Pass & Play, offline Nearby multiplayer & full Google Play Games (25 achievements, 6 leaderboards, cloud saves).
+</en-GB>
+<fr-FR>
+🎯 Bienvenue dans Green Bee Darts (v1.0.0) !
+• Fléchettes de pub irlandais à 1 main aux capteurs (ou tactile) avec jauge Beenness et physique réaliste.
+• Mode Compteur pour cible réelle avec loupe de précision à l'appui long et mode Éco Batterie.
+• 8 variantes complètes (X01, Cricket, Tour du monde, Shanghai, Killer, Halve-It, Bob's 27, High Score) + éditeur custom.
+• Pass & Play, multijoueur local Nearby et Google Play Jeux complet (25 succès, 6 classements, Cloud).
+</fr-FR>
+<fr-CA>
+🎯 Bienvenue dans Green Bee Darts (v1.0.0) !
+• Fléchettes de pub irlandais à 1 main aux capteurs (ou tactile) avec jauge Beenness et physique réaliste.
+• Mode Compteur pour cible réelle avec loupe de précision à l'appui long et mode Éco Batterie.
+• 8 variantes complètes (X01, Cricket, Tour du monde, Shanghai, Killer, Halve-It, Bob's 27, High Score) + éditeur custom.
+• Pass & Play, multijoueur local Nearby et Google Play Jeux complet (25 succès, 6 classements, Cloud).
+</fr-CA>
+<de-DE>
+🎯 Willkommen bei Green Bee Darts (v1.0.0)!
+• Einhand-Irish-Pub-Darts mit Bewegungssensoren (oder Touch) & Beenness-Wurfanzeige.
+• Echter Dart-Scorer-Modus mit Präzisionslupe bei langem Drücken & Energiesparmodus.
+• 8 Varianten (X01, Cricket, Around the Clock, Shanghai, Killer, Halve-It, Bob's 27, High Score) + eigene Regeln.
+• Pass & Play, Offline-Nearby-Multiplayer & Google Play Spiele (25 Erfolge, 6 Bestenlisten, Cloud-Speicher).
+</de-DE>
+<es-ES>
+🎯 ¡Bienvenido a Green Bee Darts (v1.0.0)!
+• Dardos de pub irlandés a una mano con sensores (o táctil), medidor Beenness y física realista.
+• Modo Marcador para diana real con lupa de precisión al mantener pulsado y modo ahorro de batería.
+• 8 variantes (X01, Cricket, Vuelta al Mundo, Shanghai, Killer, Halve-It, Bob's 27, High Score) + reglas propias.
+• Pass & Play, multijugador local Nearby y Google Play Juegos (25 logros, 6 clasificaciones, nube).
+</es-ES>
+<es-419>
+🎯 ¡Bienvenido a Green Bee Darts (v1.0.0)!
+• Dardos de pub irlandés a una mano con sensores (o táctil), medidor Beenness y física realista.
+• Modo Marcador para diana real con lupa de precisión al mantener pulsado y modo ahorro de batería.
+• 8 variantes (X01, Cricket, Vuelta al Mundo, Shanghai, Killer, Halve-It, Bob's 27, High Score) + reglas propias.
+• Pass & Play, multijugador local Nearby y Google Play Juegos (25 logros, 6 clasificaciones, nube).
+</es-419>
+<pt-PT>
+🎯 Bem-vindo ao Green Bee Darts (v1.0.0)!
+• Dardos de pub irlandês a uma mão com sensores (ou tátil), medidor Beenness e física realista.
+• Modo Marcador para alvo real com lupa de precisão ao manter premido e modo poupança de bateria.
+• 8 variantes (X01, Cricket, Volta ao Mundo, Shanghai, Killer, Halve-It, Bob's 27, High Score) + regras personalizadas.
+• Pass & Play, multijogador local Nearby e Google Play Jogos (25 conquistas, 6 tabelas, nuvem).
+</pt-PT>
+<pt-BR>
+🎯 Bem-vindo ao Green Bee Darts (v1.0.0)!
+• Dardos de pub irlandês com uma mão por sensores (ou toque), medidor Beenness e física realista.
+• Modo Marcador para alvo real com lupa de precisão ao segurar e modo economia de bateria.
+• 8 variantes (X01, Cricket, Volta ao Mundo, Shanghai, Killer, Halve-It, Bob's 27, High Score) + regras próprias.
+• Pass & Play, multijogador local Nearby e Google Play Jogos (25 conquistas, 6 placares, nuvem).
+</pt-BR>

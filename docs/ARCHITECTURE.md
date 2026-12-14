@@ -1,0 +1,288 @@
+# ARCHITECTURE.md — Architecture & Cartographie du Code (Green Bee Darts)
+
+> Ce document décrit les Use Cases de référence, l'architecture cible, le moteur universel de fléchettes, la physique 2.5D et les capteurs à 1 main, le mode Compteur avec loupe, l'optimisation batterie, les hooks cosmétiques futurs, l'intégration Google Play Jeux v2 complète, le multijoueur Nearby, le générateur d'assets Play Store et la cartographie des fichiers.
+
+---
+
+## 1. Use Cases Nominaux Validés
+
+- **Acteur** : Joueur souhaitant lancer une partie de fléchettes jouable à **une main** dans une ambiance pub irlandais (*Beenness*), ou utiliser son téléphone comme **compteur de score complet** lors de vraies parties sur cible physique, en solo contre IA, en Pass & Play ou en Nearby, tout en profitant de l'écosystème complet Google Play Jeux.
+- **Parcours 1 — Création de partie, 8 Variantes & Éditeur Custom (`SetupScreen`)** :
+  1. Choix du **Type de session** : **Jeu Virtuel** (capteurs / tactile) ou **Mode Compteur** (cible physique réelle).
+  2. Choix du **Mode de participation** : **Solo / Entraînement**, **Solo vs Bots**, **Pass & Play (2 à 8 joueurs)**, ou **Multijoueur Local sans Internet (Nearby)**.
+  3. Choix d'une **Variante** parmi les 8 modes officiels (**X01**, **Cricket**, **Tour du monde**, **Shanghai**, **Killer**, **Halve-It**, **Bob's 27**, **High Score**) ou **Éditeur Custom** (combinaison libre des règles) avec gestion de **Favoris nommés**.
+  4. En Jeu Virtuel : choix de la difficulté (**Facile**, **Normal**, **Difficile**, **Légende du Pub**) et bascule du réalisme physique (rebonds fils métalliques, collisions fléchettes).
+- **Parcours 2 — Boucle de tir à 1 main (`GameScreen` — Mode Virtuel)** :
+  1. **Haut de l'écran (55 %)** : Cible de fléchettes 2D vue de face + fléchettes plantées en perspective 2.5D + bandeau ardoise de score compact (score restant, moyenne 3DA, suggestion de checkout, volée en cours `[D1][D2][D3]`).
+  2. **Bas de l'écran (45 %, zone du pouce)** : Zone de tir *Beenness* à une main :
+     - Inclinaison du téléphone (`TYPE_GAME_ROTATION_VECTOR`) déplace le réticule de visée (calibration relative en 1 tap ou automatique au début de la volée).
+     - Le joueur pose son pouce et **glisse vers le bas** pour charger la puissance (jauge animée façon mousse de pinte *Beenness* avec zone *sweet spot*).
+     - Au **relâchement**, la position de visée verrouillée `60–80 ms` avant le lâcher (filtre anti-recul) + la puissance + l'oscillation de difficulté déterminent la trajectoire 2.5D → impact exact (`DartHit`).
+  3. Si l'appareil n'a pas de gyroscope (ou si le joueur active le mode tactile), la visée bascule sans couture sur **Tactile pur** (glissement libre + puissance ou réticule oscillant).
+- **Parcours 3 — Mode Compteur pour cible réelle (`GameScreen` — Mode Compteur)** :
+  1. **Même interface** avec la cible interactive en haut (agrandie et optimisée) + ardoise des scores, bouton `UNDO` (annuler la dernière fléchette ou volée), raccourcis rapides (`MISS`, `BULL`, `DBULL`, clavier numérique optionnel).
+  2. **Tap simple** sur un segment enregistre la fléchette.
+  3. **Appui long** sur la cible ouvre une **loupe de précision décalée au-dessus du doigt** (zoom `×2.5`, réticule en croix + label temps réel ex. `T20 • 60 pts`) permettant de viser au millimètre les petites cases (Triples, Doubles, Bull) avant de relâcher pour valider.
+  4. Compatible **Pass & Play** et **Nearby** (ex. un téléphone près de la cible pour la saisie et un autre sur la table en tableau d'affichage synchronisé).
+- **Parcours 4 — Google Play Jeux v2 Complet (`StatsScreen` & `PlayGamesService`)** :
+  1. Connexion silencieuse au démarrage, affichage optionnel du profil Play Jeux.
+  2. Synchronisation automatique des **25 Succès** (1 000 XP + compteurs infinis locaux), **6 Classements**, **8 Événements** et de la **Sauvegarde Cloud (Snapshots)** avec fusion sans conflit.
+- **Parcours 5 — Multijoueur Local Nearby (`LobbyScreen` & `NearbyTransport`)** :
+  1. Un appareil crée une table de pub (`P2P_STAR`), les autres rejoignent hors-ligne avec vérification PIN à 4 chiffres.
+  2. En Jeu Virtuel : chaque joueur lance sur son propre téléphone ; le client envoie uniquement le `ThrowVector` à l'hôte arbitre, qui calcule l'impact canonique et diffuse l'événement afin que chaque écran rejoue l'animation fluide sans latence.
+
+---
+
+## 2. Vue d'Ensemble (Clean MVVM, UDF & Modules Découplés)
+
+```mermaid
+flowchart LR
+    UI["Compose UI (Pub Canvas 2.5D / Loupe Compteur / Setup / Stats)"] -->|UiEvent| VM["ViewModels (Game / Setup / Lobby / Settings / Stats)"]
+    VM -->|StateFlow<UiState>| UI
+    VM <--> Rules["DartRuleEngine + Checkout + Bots (Kotlin Pur)"]
+    VM <--> Physics["DartboardGeometry + DartBallisticsEngine (Kotlin Pur)"]
+    VM <--> Sensors["AimSensorController (GAME_ROTATION_VECTOR / Lifecycle)"]
+    VM <--> Audio["PubSoundEngine (PCM AudioTrack) + Haptics"]
+    VM <--> Repo["GameRepository (Room SSOT)"]
+    VM <--> Prefs["UserPreferencesRepository (DataStore)"]
+    VM <--> PGS["PlayGamesService (PGS v2: Auth, 25 Ach, 6 LB, 8 Evt, Snapshots)"]
+    VM <--> Multi["MultiplayerTransport (Pass&Play / Nearby P2P_STAR)"]
+```
+
+---
+
+## 3. Organisation des Packages (`fr.antoinehory.greenbeedarts`)
+
+```text
+fr.antoinehory.greenbeedarts/
+├── GreenBeeApplication.kt               # Initialisation PlayGamesSdk.initialize() au démarrage
+├── MainActivity.kt                      # SplashScreen, enableEdgeToEdge(), GreenBeeNavHost
+├── domain/                              # KOTLIN PUR (zéro import android.*)
+│   ├── board/
+│   │   ├── DartSegment.kt               # Modèles Segment (Ring: MISS/SINGLE_INNER/SINGLE_OUTER/DOUBLE/TRIPLE/BULL/DBULL, valeur 1..20/25)
+│   │   ├── DartboardGeometry.kt         # Géométrie officielle WDF/PDC normalisée (rayon 1.0, dimensions exactes fils/anneaux, conversion polaire↔segment)
+│   │   └── DartPhysicsConfig.kt         # Paramètres de réalisme (wireBounceEnabled, dartCollisionEnabled, wireThicknessFactor)
+│   ├── physics/
+│   │   ├── DifficultyLevel.kt           # EASY, NORMAL, HARD, PUB_LEGEND (sway, dispersion, sweet spot, fatigue, IA)
+│   │   ├── ThrowInput.kt                # Vecteur de lancer (aimX, aimY, power01, holdDurationMs, sensorNoiseSeed)
+│   │   ├── DartImpactResult.kt          # Résultat balistique (point final x/y, segment, isBounceOut, collidedDartIndex, flightCurve)
+│   │   └── DartBallisticsEngine.kt      # Calcul trajectoire 2.5D, gravité selon puissance, détection fil métallique & collision fléchette
+│   ├── rules/
+│   │   ├── GameModeId.kt                # X01, CRICKET, AROUND_THE_CLOCK, SHANGHAI, KILLER, HALVE_IT, BOBS_27, HIGH_SCORE, CUSTOM
+│   │   ├── DartRulesConfig.kt           # Configuration exhaustive immuable + presets + règles Custom + fingerprint()
+│   │   ├── CheckoutCalculator.kt        # Table & calculateur optimal des finitions X01 (2..170, Double/Master/Straight Out)
+│   │   ├── DartRuleEngine.kt            # Machine à états pure universelle (Jeu Virtuel + Mode Compteur, Undo complet par pile d'événements)
+│   │   └── handlers/                    # Stratégies modulaires par variante
+│   │       ├── X01RuleHandler.kt
+│   │       ├── CricketRuleHandler.kt
+│   │       ├── AroundTheClockRuleHandler.kt
+│   │       ├── ShanghaiRuleHandler.kt
+│   │       ├── KillerRuleHandler.kt
+│   │       ├── HalveItRuleHandler.kt
+│   │       ├── Bobs27RuleHandler.kt
+│   │       └── HighScoreRuleHandler.kt
+│   ├── model/
+│   │   ├── MatchState.kt                # État complet immuable de la partie (joueurs, volée, historique, sets/legs, mode virtuel/compteur)
+│   │   ├── PlayerState.kt               # Joueur (id, nom, HUMAN/BOT/REMOTE, score, marks Cricket, vies Killer, stats temps réel 3DA/first9)
+│   │   ├── VisitRecord.kt               # Historique d'une volée (jusqu'à 3 lancers + score net + bust/checkout)
+│   │   ├── PlaySessionType.kt           # VIRTUAL_DARTS ou REAL_BOARD_SCORER
+│   │   └── SavedRulesFavorite.kt        # Préréglage personnalisé nommé
+│   ├── ai/
+│   │   ├── DartBotPolicy.kt             # Contrat IA (choisit cible stratégique selon variante/score + génère lancer réaliste)
+│   │   └── PubBotPolicy.kt              # Implémentation IA 4 niveaux (dispersion gaussienne réaliste + choix de checkouts/fermetures Cricket)
+│   ├── achievement/
+│   │   ├── AchievementDefinition.kt     # Catalogue immuable des 25 succès (1 000 XP, EligibilityScope, rangs de maîtrise)
+│   │   ├── AchievementEvaluator.kt      # Évaluateur pur (garde humain + garde VIRTUAL_ONLY + compteurs infinis)
+│   │   ├── LeaderboardId.kt             # Catalogue des 6 classements Play Jeux
+│   │   └── PlayEventId.kt               # Catalogue des 8 événements Play Jeux
+│   └── cosmetics/                       # ARCHITECTURE PRÊTE POUR LE FUTUR (v1 = set par défaut uniquement)
+│       ├── CosmeticModels.kt            # BoardSkinId, DartSkinId, PubAmbienceId, CosmeticLoadout, CosmeticUnlockCondition
+│       └── CosmeticCatalog.kt           # Registre central (v1 : GREEN_BEE_CLASSIC, extensible sans refactor UI/Room)
+├── data/
+│   ├── sensors/
+│   │   └── AimSensorController.kt       # Sensor.TYPE_GAME_ROTATION_VECTOR, calibration relative, filtre passe-bas, buffer anti-recul 80ms, arrêt éco batterie
+│   ├── audio/
+│   │   └── PubSoundEngine.kt            # Synthèse PCM AudioTrack sur thread dédié (sisal, bounce-out, Robin Hood, cloche pub, mousse Beenness, 180)
+│   ├── local/
+│   │   ├── AppDatabase.kt               # RoomDatabase (green_bee_darts.db)
+│   │   ├── entity/
+│   │   │   ├── SavedMatchEntity.kt      # Sauvegarde/reprise & historique complet
+│   │   │   ├── PlayerStatsEntity.kt     # Statistiques cumulées (3DA, 180s, checkout max, distribution segments, mode compteur vs virtuel)
+│   │   │   ├── AchievementEntity.kt     # Progression & lifetimeCount infini des 25 succès + flag syncedWithPlayGames
+│   │   │   └── RulesFavoriteEntity.kt   # Favoris de règles custom
+│   │   └── dao/
+│   │       ├── MatchDao.kt
+│   │       ├── StatsDao.kt
+│   │       ├── AchievementDao.kt
+│   │       └── RulesFavoriteDao.kt
+│   ├── preferences/
+│   │   └── UserPreferencesRepository.kt # DataStore (sensibilité confort, gaucher/droitier, fallback tactile, physique, audio, haptique, keepScreenOn, batterySaver, langue, loadout)
+│   ├── repository/
+│   │   └── GameRepository.kt            # Orchestration Room, stats, succès et fusion Cloud Snapshots
+│   ├── playgames/
+│   │   ├── PlayGamesService.kt          # Interface abstraite (NoOp hors-ligne garanti)
+│   │   ├── CloudSavePayload.kt          # Modèle JSON compact pour Snapshots + algorithme de fusion déterministe (CloudSaveMerger)
+│   │   └── GooglePlayGamesService.kt    # Implémentation complète PGS v2 (Auth, Player, Achievements, Leaderboards, Events, Snapshots, UI natives, fallback IDs)
+│   └── multiplayer/
+│       ├── MultiplayerTransport.kt      # Interface commune (createTable, joinTable, sendCommand, observeEvents)
+│       ├── MultiplayerProtocol.kt       # Messages JSON compacts (MatchSnapshot, ThrowVectorCommand, ScorerHitCommand, UndoCommand)
+│       └── NearbyTransport.kt           # Google Nearby Connections (Strategy.P2P_STAR)
+└── ui/
+    ├── theme/                           # GreenBeeTheme, PubColors (boiseries OLED, vert émeraude, laiton, ardoise, mousse Beenness), Typography
+    ├── components/
+    │   ├── DartboardCanvas.kt           # Cible 2D haute précision + fléchettes 2.5D + animation vol + loupe appui long (Mode Compteur)
+    │   ├── BeennessPowerSlider.kt       # Contrôle 1 main en bas : glissement pouce + jauge pinte Beenness + sweet spot + calibration
+    │   ├── ChalkboardScoreHeader.kt     # Ardoise de pub compacte (scores, volée, 3DA, checkout suggéré)
+    │   ├── PubComponents.kt             # Boutons laiton/bois, badges, tooltips appui long, dialogues
+    │   └── AchievementToastBanner.kt    # Bannière discrète style sous-bock de pub lors d'un déblocage
+    ├── navigation/                      # GreenBeeNavHost (HOME, SETUP, GAME, RULES, STATS, SETTINGS, LOBBY, INFO)
+    ├── home/                            # Accueil Pub (Jouer, Mode Compteur rapide, Reprendre, Stats/Play Jeux, Règles, Réglages, Infos)
+    ├── setup/                           # Configuration variantes, éditeur custom, favoris, joueurs/bots, difficulté, réalisme
+    ├── game/                            # Plateau 1 main unifié (Mode Virtuel & Mode Compteur) + GameViewModel
+    ├── rules/                           # Guide interactif des 8 variantes + calculateur de checkout
+    ├── stats/                           # Stats détaillées, graphiques Canvas, Heatmap cible, 25 Succès, boutons Classements/Cloud Play Jeux
+    ├── settings/                        # Réglages capteurs/calibration, physique, batterie/écran allumé, audio/haptique, langue (5), diagnostic PGS
+    ├── lobby/                           # Salon Nearby Connections (Hôte/Client, PIN 4 chiffres, choix Virtuel ou Compteur partagé)
+    └── info/                            # Fiche Développeur (standard Antoine Crock Hory : site, mail, PayPal, Play Store, 6 réseaux sociaux)
+
+app/src/test/java/fr/antoinehory/greenbeedarts/
+├── domain/...                           # Tests unitaires JVM exhaustifs (règles, géométrie, physique, checkout, bots, succès, fusion cloud)
+└── tools/                               # GÉNÉRATEUR D'ASSETS PLAY STORE & PLAY CONSOLE (./gradlew :app:generatePlayStoreAssets)
+    ├── PlayStoreAssetGeneratorTest.kt   # Point d'entrée Gradle déclenchant toute la chaîne à la volée
+    ├── PlayStoreGraphicsRenderer.kt     # Rendu Java2D : icône 512×512, bannière 1024×500, 25 icônes succès, icônes LB/Events, screenshots 1080×1920 (5 langues)
+    ├── PlayStoreCopyCatalog.kt          # Source unique des textes Play Store (5 langues) + génération PLAY_STORE.md & metadata/
+    ├── ReleaseNotesCatalog.kt           # Source unique des notes de version (15+ locales Play Console, assertion ≤ 500 car.)
+    └── PlayConsoleZipPackager.kt        # Génération des CSV officiels (sans en-tête, sans virgule interne) et archives .zip Play Console
+```
+
+---
+
+## 4. Cartographie des Fichiers du Projet
+
+*Mettre à jour ce tableau à chaque création, modification structurante ou suppression de fichier.*
+
+| Chemin relatif | Responsabilité | Statut |
+| :--- | :--- | :--- |
+| `AGENTS.md` | Point d'entrée IA, index documentaire, skills, stack et garde-fous | Actif |
+| `docs/ARCHITECTURE.md` | Architecture complète, spécifications moteur/physique/PGS/assets et cartographie | Actif |
+| `docs/CODING_STANDARDS.md` | Standards Kotlin/Compose, Canvas 2.5D, capteurs, batterie, audio PCM, PGS v2, Nearby | Actif |
+| `docs/ROADMAP.md` | Suivi d'avancement en 6 lots | Actif |
+| `docs/DECISIONS.md` | Journal des décisions d'architecture (ADR-001 à ADR-014) | Actif |
+| `docs/PLAY_GAMES_SPEC.md` | Spécification complète PGS v2 (25 succès, 6 classements, 8 événements, Snapshots) | Actif |
+| `README.md` | Présentation générale et commandes Gradle | Actif |
+| `CHANGELOG.md` | Historique des versions | Actif |
+| `PLAY_STORE.md` | Fiche Play Store 5 langues (`en`, `fr`, `de`, `es`, `pt`) | Actif |
+| `docs/play_store_assets/RELEASE_NOTES_PLAY_CONSOLE.txt` | Notes de version multi-locales Play Console | Actif |
+| `POLITIQUE_DE_CONFIDENTIALITE.md` | Politique de confidentialité officielle | Actif |
+| `app/build.gradle.kts` | Configuration `:app` (`fr.antoinehory.greenbeedarts`, SDK 37, R8 global ADR-010, v0.1.0) | Actif (Lot 1) |
+| `gradle/libs.versions.toml` | Catalogue des dépendances Version Catalog | Actif (Lot 1) |
+| `app/src/main/keepRules/rules.keep` | Règles R8/ProGuard AGP 9 (conservation `EdgeToEdge.enable`) | Actif (Lot 1) |
+| `app/src/main/AndroidManifest.xml` | Déclaration `GreenBeeApplication`, Splash Screen, capteurs optionnels, `adjustResize` | Actif (Lot 1) |
+| `app/src/main/res/drawable/ic_launcher_*.xml` | Icône adaptative XML médaillon Abeille verte & Cible | Actif (Lot 1) |
+| `app/src/main/res/values/themes.xml` & `colors.xml` | Thème sombre OLED & Splash Screen Android 12+ | Actif (Lot 1) |
+| `app/src/main/res/values/strings.xml` & `values-fr/strings.xml` | Chaînes EN (défaut) et FR pour le Lot 1 | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/GreenBeeApplication.kt` | Point d'entrée applicatif (hook PGS v2 Lot 4) | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/MainActivity.kt` | `installSplashScreen()`, `enableEdgeToEdge()`, `GreenBeeTheme`, `GreenBeeNavHost` | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/domain/cosmetics/*` | `CosmeticModels`, `CosmeticCatalog` (`GREEN_BEE_CLASSIC`, `BEENNESS_BRASS`, `IRISH_PUB_DARK`) | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/domain/board/*` | `DartSegment`, `DartboardGeometry` (WDF/PDC), `DartPhysicsConfig` | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/domain/physics/*` | `DifficultyLevel`, `ThrowInput`, `DartImpactResult`, `DartBallisticsEngine` | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/domain/model/*` | `PlaySessionType`, `PlayerState`, `VisitRecord`, `MatchState` | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/domain/rules/*` | `GameModeId`, `DartRulesConfig`, `CheckoutCalculator`, `RuleHandler`, `DartRuleEngine`, `X01RuleHandler`, `CricketRuleHandler` | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/data/sensors/AimSensorController.kt` | `TYPE_GAME_ROTATION_VECTOR`, calibration, passe-bas, anti-recul 80 ms, arrêt strict | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/theme/*` | `Color.kt`, `Type.kt`, `Theme.kt` (`LocalCosmeticLoadout`) | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/components/*` | `PubComponents`, `DartboardCanvas` (2.5D + loupe ×2.5), `BeennessPowerSlider`, `ChalkboardScoreHeader` | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/home/HomeScreen.kt` | Accueil Pub Irlandais (Jeu Virtuel, Compteur, 501/Cricket rapide) | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/setup/SetupScreen.kt` | Configuration X01/Cricket, Pass & Play 1–8 joueurs, difficulté, physique, main | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/game/*` | `GameViewModel`, `GameRoute`, `GameScreen` (unifié Virtuel & Compteur) | Actif (Lot 1) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/navigation/GreenBeeNavHost.kt` | Navigation `HOME -> SETUP -> GAME` | Actif (Lot 1) |
+| `app/src/test/java/fr/antoinehory/greenbeedarts/domain/*` | 5 suites JUnit JVM (25 tests verts) | Actif (Lot 1) |
+
+---
+
+## 5. Spécifications Techniques Clés
+
+### 5.1. Catalogue Complet des 8 Variantes + Éditeur Custom (`DartRulesConfig`)
+
+| Variante (`GameModeId`) | Paramètres configurables |
+| :--- | :--- |
+| **X01** | Score initial (`101`, `301`, `501`, `701`, `1001`, ou libre `50..2001`), **In** (`STRAIGHT_IN`, `DOUBLE_IN`, `MASTER_IN`), **Out** (`STRAIGHT_OUT`, `DOUBLE_OUT`, `MASTER_OUT`), Sets (`1..11`) & Legs (`1..11`), ordre de départ alterné, aide au checkout (`ON/OFF`), limite de volées optionnelle. |
+| **Cricket** | Mode (`STANDARD`, `CUT_THROAT`, `NO_SCORE`), numéros cibles (`15..20 + Bull` par défaut ou **Random Cricket** tiré en début de partie), nombre de marques pour fermer (`3` par défaut, `1..5` en custom). |
+| **Tour du monde (Around the Clock)** | Ordre (`1→20`, `20→1`, `1→20 + Bull`, `1→20 + Bull + DBull`), bonus saut de cases (`OFF`, Doubles sautent 2 / Triples sautent 3), anneaux autorisés (`ALL`, `SINGLES_ONLY`, `DOUBLES_ONLY`, `TRIPLES_ONLY`). |
+| **Shanghai** | Tours (`1..7` rapide, `1..20` complet, ou plage custom), victoire instantanée sur **Shanghai** (Simple + Double + Triple du numéro courant en une volée) activable/désactivable. |
+| **Killer** | Attribution du numéro personnel (lancer de sélection ou aléatoire), anneau de charge (`DOUBLE` ou `ALL`), nombre de vies (`3..7`), suicide sur son propre numéro (`ON/OFF`), mode aveugle optionnel. |
+| **Halve-It** | Séquence de cibles configurable (par défaut : `15, 16, Double, 17, 18, Triple, 19, 20, Bull`), pénalité sur volée ratée (divisé par 2 arrondi à l'inférieur, ou pourcentage custom). |
+| **Bob's 27** | Score de départ (`27` ou custom), séquence `D1..D20` (+ `DBull` optionnel), élimination si score `<= 0` ou mode entraînement continu (score négatif autorisé). |
+| **High Score** | Nombre de volées (`3`, `5`, `7`, `10`, ou custom), mode score brut ou multiplicateurs spéciaux. |
+| **Éditeur Custom** | Combine librement une base (Décompte, Accumulation, Fermeture ou Séquence), les cibles actives, les conditions d'entrée/sortie, les pénalités de volée nulle, et la condition de victoire ; enregistrable en **Favori nommé** dans Room. |
+
+### 5.2. Géométrie Officielle, Contrôles à 1 Main & Physique 2.5D
+
+1. **Géométrie WDF/PDC normalisée (`DartboardGeometry`)** :
+   - Ordre horaire officiel des 20 secteurs en partant du haut (12h) : `20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5`.
+   - Rayons normalisés par rapport au bord extérieur du Double (`R_double_outer = 1.0`, correspondant à `170 mm` réels) :
+     - Double Bull (50) : `0.000 .. 0.0374` (`6.35 mm`)
+     - Single Bull (25) : `0.0374 .. 0.0941` (`16.0 mm`)
+     - Triple (intérieur → extérieur) : `0.5824 .. 0.6294` (`99..107 mm`)
+     - Double (intérieur → extérieur) : `0.9529 .. 1.0000` (`162..170 mm`)
+     - Hors cible (`MISS`) : `> 1.0000`
+2. **Contrôle à 1 main & Capteurs (`AimSensorController`)** :
+   - Capteur privilégié : `Sensor.TYPE_GAME_ROTATION_VECTOR` (quaternion converti en tangage/roulis relatifs).
+   - **Calibration relative** : capture instantanée du point zéro au début de chaque volée ou via bouton `🎯` à portée du pouce.
+   - **Filtre anti-recul au relâchement** : tampon circulaire des `120 ms` précédentes ; lors du `ACTION_UP` du pouce, le moteur lit la position de visée moyenne de la fenêtre `[t - 80ms, t - 40ms]` afin d'éliminer l'à-coup physique du lâcher.
+   - **Fallback sans gyroscope** : détection automatique `getDefaultSensor(TYPE_GAME_ROTATION_VECTOR) == null` → bascule silencieuse sur **Visée Tactile** (également sélectionnable manuellement dans les réglages pour jouer dans les transports).
+   - **Jauge de puissance (*Beenness Pull-to-Throw*)** : glisser le pouce vers le bas remplit une pinte de *Beenness* ; la zone de mousse correspond au *sweet spot*. Puissance insuffisante = fléchette plus basse (gravité) ; puissance excessive = fléchette plus haute + légère dérive latérale.
+3. **Niveaux de difficulté (hors sensibilité de confort)** :
+   - La sensibilité des capteurs reste un **réglage de confort** utilisateur (`0.5× .. 2.0×`).
+   - La difficulté agit sur 4 paramètres gameplay :
+
+| Niveau (`DifficultyLevel`) | Oscillation (`sway`) | Aide visuelle (réticule) | Zone optimale puissance | Précision Bot IA (`sigma`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Facile** (`EASY`) | Quasi nulle | Point d'impact exact | Très large (`±18 %`) | Débutant (`σ = 0.24`) |
+| **Normal** (`NORMAL`) | Respiration douce | Cercle de dispersion moyen | Moyenne (`±11 %`) | Joueur de pub (`σ = 0.14`) |
+| **Difficile** (`HARD`) | Marquée | Halo large flou | Étroite (`±6 %`) | Régulier (`σ = 0.075`) |
+| **Légende du Pub** (`PUB_LEGEND`) | Effet « 3 pintes de Beenness » | Aucun réticule d'aide | Millimétrée (`±3.5 %`) + fatigue après `2.5 s` | Niveau pro (`σ = 0.038`) |
+
+4. **Réalisme Physique (activable/désactivable)** :
+   - **Rebonds sur fils (`wireBounceEnabled`)** : si le point d'impact tombe à moins de `wireHalfWidth` d'un fil radial ou circulaire, calcul probabiliste d'une déviation micro-latérale ou d'un **bounce-out** (fléchette tombe au sol = `0 pt`, animation chute + son métallique).
+   - **Collisions entre fléchettes (`dartCollisionEnabled`)** : si une nouvelle fléchette arrive dans le rayon de collision d'une fléchette déjà plantée de la même volée, légère déviation réaliste ou **Robin Hood** rare (empalement sur l'empennage = `0 pt`, succès dédié).
+
+### 5.3. Mode Compteur (Cible Réelle) avec Loupe Appui Long
+
+- Utilise la même `DartboardCanvas` que le jeu virtuel.
+- **Tap rapide (< 220 ms)** : enregistre directement le segment touché avec flash lumineux + son sisal doux.
+- **Appui long (≥ 220 ms + glisser)** : affiche une **loupe circulaire (`130.dp`) décalée de `-110.dp` en Y** au-dessus du doigt (jamais masquée par le pouce), zoomée `×2.5` sur la zone sous le doigt, avec réticule central précis et pilule de prévisualisation (`T20 • 60`, `D16 • 32`, `DBULL • 50`). Le relâchement valide le segment exact sous le réticule ; glisser hors de la zone annule la saisie.
+- Pile d'**annulation illimitée (`Undo`)** jusqu'au début de la partie, permettant de corriger instantanément une erreur de saisie.
+
+### 5.4. Optimisation Batterie en Mode Écran Allumé (`keepScreenOn`)
+
+1. **Setting explicite** : `keepScreenOn` (activé par défaut en Mode Compteur, configurable en Jeu Virtuel) couplé à un réglage `batteryEcoMode` (*Mode Éco Pub*).
+2. **Cycle de vie strict des capteurs** : `AimSensorController` n'enregistre le listener `SensorManager` **que pendant la phase `AwaitingHumanThrow` en Mode Virtuel**. Pendant l'animation de vol, le résumé de volée, le tour des bots, la pause ou l'intégralité du Mode Compteur, les capteurs sont **totalement désenregistrés (0 mA)**.
+3. **Rendu événementiel (0 FPS inutile)** : aucune boucle d'animation infinie au repos. En Mode Compteur (où l'écran reste allumé 30 à 60 minutes posé sur une table), le `Canvas` ne se redessine **qu'à l'interaction utilisateur ou réception Nearby**.
+4. **Palette Pub sombre OLED** : fond bois/ardoise très sombre (`#0D120E`, `#141A15`) réduisant drastiquement la consommation des dalles AMOLED.
+5. **Atténuation intelligente (Dimming éco)** : en Mode Compteur avec `keepScreenOn` + `batteryEcoMode`, après `90 s` sans toucher l'écran, abaisse la luminosité locale de la fenêtre (`window.attributes.screenBrightness = 0.15f`) et la restaure instantanément au premier tap.
+
+### 5.5. Architecture Cosmétique Prête pour le Futur (Sans Déblocage en v1)
+
+- Aucun écran boutique ni déblocage cosmétique en v1, mais **tous les rendus `Canvas` consomment un `CosmeticLoadout` injecté** :
+  - `boardSkin: BoardSkinSpec` (couleurs sisal, anneaux, fils, bordure chiffrée — v1 : `GREEN_BEE_CLASSIC`).
+  - `dartSkin: DartSkinSpec` (fût laiton/tungstène, tige, motif empennage *Beenness* — v1 : `BEENNESS_BRASS`).
+  - `pubAmbience: PubAmbienceSpec` (palette fond, boiserie, ardoise — v1 : `IRISH_PUB_DARK`).
+- En v2+, l'ajout de nouveaux skins ne nécessitera que d'ajouter des entrées dans `CosmeticCatalog`, un écran de sélection et de stocker la liste des IDs débloqués dans DataStore / `CloudSavePayload` (champ `unlockedCosmeticIds: Set<String>` déjà réservé dans le schéma).
+
+### 5.6. Générateur d'Assets Play Store & Play Console à la Volée
+
+Déclenchable à tout moment par une commande unique sans émulateur :
+```bash
+./gradlew :app:generatePlayStoreAssets
+```
+Ce task exécute `PlayStoreAssetGeneratorTest` (JVM + Java2D `BufferedImage`) et produit dans `docs/play_store_assets/` :
+1. **Icône Play Store** : `play_store_icon_512x512.png` (`512 × 512 px`, PNG 32-bit).
+2. **Bannière Feature Graphic** : `play_store_feature_graphic_1024x500.png` (`1024 × 500 px`, PNG 32-bit).
+3. **Screenshots Play Store (`1080 × 1920 px`, 9:16)** dans les **5 langues** (`screenshots/en-US/`, `fr-FR/`, `de-DE/`, `es-ES/`, `pt-PT/`) : 5 visuels marketing haute fidélité (Tir 1 main Beenness, Mode Compteur + Loupe, 8 Variantes & Custom, Multijoueur Nearby/Pass & Play, Stats & Play Jeux).
+4. **Fiches texte Play Store** : régénération de `PLAY_STORE.md` + dossiers prêts Fastlane/Play Console `metadata/<locale>/{title,short_description,full_description}.txt` (`en-US`, `fr-FR`, `de-DE`, `es-ES`, `pt-PT`) avec assertions JUnit strictes (`≤ 30`, `≤ 80`, `≤ 4000` car.).
+5. **Release Notes multi-locales** : `RELEASE_NOTES_PLAY_CONSOLE.txt` au format XML Play Console couvrant `en-US`, `en-GB`, `en-AU`, `en-CA`, `en-IN`, `en-SG`, `en-ZA`, `fr-FR`, `fr-CA`, `de-DE`, `es-ES`, `es-419`, `es-US`, `pt-PT`, `pt-BR` avec assertion JUnit `≤ 500` car. par balise.
+6. **Pack Google Play Jeux** :
+   - 25 icônes `512 × 512 px` des succès (`achievements_icons/*.png`).
+   - 3 CSV officiels (`AchievementsMetadata.csv`, `AchievementsLocalizations.csv`, `AchievementsIconsMappings.csv` sans en-tête et sans virgule interne).
+   - Archives `.zip` prêtes à l'import Play Console : `ONLY_EN`, `ONLY_FR`, `EN_plus_FR`, `FR_plus_EN`, `default_EN_5langs`, `default_FR_5langs`.
+   - 6 icônes `512 × 512 px` des Classements (`leaderboards_icons/*.png`) et 8 icônes `512 × 512 px` des Événements (`events_icons/*.png`).
