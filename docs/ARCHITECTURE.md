@@ -187,7 +187,7 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
 | `app/src/main/res/mipmap-*/ic_launcher*.png` | Icônes legacy carrées & rondes générées depuis l’emblème officiel (`48..192 px`) | Actif (Lot 1) |
 | `app/src/main/res/font/*.ttf` | Polices OFL embarquées (`cinzel_variable.ttf`, `barlow_condensed_{regular,semibold,bold}.ttf`) | Actif (Lot 3) |
 | `app/src/main/res/xml/locales_config.xml` | Configuration officielle Per-App Language (`en`, `fr`, `de`, `es`, `pt`) | Actif (Lot 3) |
-| `app/src/main/res/values/games-ids.xml` | IDs Google Play Jeux v2 blindés (`translatable="false"`, `pgs_app_id`, placeholders `CgkI_*` — ADR-011) | Prêt (Lot 4) |
+| `app/src/main/res/values/games-ids.xml` | IDs réels Google Play Jeux v2 blindés (`translatable="false"`, `app_id`/`pgs_app_id` = `1071920272892`, 25 succès, 8 événements, 6 classements — ADR-011) | Actif (IDs réels) |
 | `docs/play_store_assets/play_store_icon_512x512.png` | Icône officielle Google Play Store `512×512` | Actif |
 | `docs/play_store_assets/play_store_feature_graphic_1024x500.png` | Bannière officielle Google Play Store `1024×500` (scène Pub & *Beenness*) | Actif |
 | `docs/play_store_assets/achievements_icons/*.png` | 25 icônes succès haute définition `512×512` | Prêt (Lot 4/6) |

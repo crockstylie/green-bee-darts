@@ -78,7 +78,7 @@ Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
 ## Lot 4 : Intégration Google Play Jeux v2 Complète (25 Succès, 6 Classements, 8 Événements, Snapshots Cloud)
 - [x] Import du pack d'assets officiel des 25 succès :
   - `app/src/main/res/drawable-nodpi/achievement_01..25_*.webp` (25 médaillons `256×256`, ~18 Ko chacun pour `StatsScreen` & `AchievementToastBanner`)
-  - `app/src/main/res/values/games-ids.xml` blindé (`translatable="false"`, `pgs_app_id`, placeholders `CgkI_*` pour 25 succès, 6 classements, 8 événements)
+  - `app/src/main/res/values/games-ids.xml` blindé (`translatable="false"`, vrais IDs exportés de la Play Console : `1071920272892`, 25 succès, 6 classements, 8 événements)
   - `docs/play_store_assets/achievements_icons/*.png` (`512×512`), `csv_default_EN_5langs/*.csv`, 6 archives `play_console_zips/*.zip`, `preview_contact_sheet_5x5.png` & `README_IMPORT_PLAY_CONSOLE.md`
 - [ ] Ajout de `com.google.android.gms:play-services-games-v2` et initialisation `PlayGamesSdk.initialize()` dans `GreenBeeApplication`
 - [ ] Création de `AchievementEntity` / `AchievementDao` (Room + flag `syncedWithPlayGames` pour file d'attente hors-ligne) + fallback Kotlin sécurisé des IDs (`ADR-011`)

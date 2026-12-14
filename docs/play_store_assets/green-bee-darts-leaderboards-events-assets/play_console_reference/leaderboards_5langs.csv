@@ -1,0 +1,7 @@
+Order,XmlKey,IconFile,SortOrder,Format,Decimals,en-US,fr-FR,de-DE,es-ES,pt-PT
+1,leaderboard_high_score,leaderboard_01_high_score.png,DESC,INTEGER,0,"Best High Score","Meilleur High Score","Bester High Score","Mejor High Score","Melhor High Score"
+2,leaderboard_best_3da,leaderboard_02_best_3da.png,DESC,FIXED_POINT,2,"Best 501 3-Dart Average","Meilleure Moyenne 3DA (501)","Bester 501 3-Dart-Average","Mejor Media 3 Dardos (501)","Melhor Média 3 Dardos (501)"
+3,leaderboard_fastest_501,leaderboard_03_fastest_501.png,ASC,INTEGER,0,"Fastest 501 (Darts)","501 le plus rapide (Fléchettes)","Schnellstes 501 (Darts)","501 más rápido (Dardos)","501 mais rápido (Dardos)"
+4,leaderboard_total_180s,leaderboard_04_total_180s.png,DESC,INTEGER,0,"Total 180s","Total de 180","180er Gesamt","Total de 180s","Total de 180s"
+5,leaderboard_bobs_27,leaderboard_05_bobs_27.png,DESC,INTEGER,0,"Bob's 27 High Score","Record Bob's 27","Bob's 27 Rekord","Récord de Bob's 27","Recorde Bob's 27"
+6,leaderboard_legend_wins,leaderboard_06_legend_wins.png,DESC,INTEGER,0,"Pub Legend Wins","Victoires Légende du Pub","Siege gegen Pub-Legende","Victorias Leyenda del Pub","Vitórias Lenda do Pub"
