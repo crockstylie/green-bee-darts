@@ -48,6 +48,8 @@ import fr.antoinehory.greenbeedarts.domain.cosmetics.BoardSkinSpec
 import fr.antoinehory.greenbeedarts.domain.cosmetics.DartSkinSpec
 import fr.antoinehory.greenbeedarts.domain.physics.FlightPoint
 import fr.antoinehory.greenbeedarts.domain.physics.PlantedDart
+import fr.antoinehory.greenbeedarts.domain.rules.TargetSpecKind
+import fr.antoinehory.greenbeedarts.domain.rules.VariantTargetSpec
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 import kotlin.math.PI
@@ -82,6 +84,7 @@ fun DartboardCanvas(
     showAimReticle: Boolean = false,
     reticleSpreadRadius: Float = 0f,
     checkoutHintSegment: DartSegment? = null,
+    recommendedTargets: List<VariantTargetSpec> = emptyList(),
     flyingDart: FlyingDartState? = null,
     isScorerInteractive: Boolean = false,
     isTouchAimInteractive: Boolean = false,
@@ -246,6 +249,20 @@ fun DartboardCanvas(
                     segment = checkoutHintSegment,
                     color = hintColor,
                 )
+            }
+
+            // Halo émeraude/laiton subtil sur les cibles actives des variantes (ATC, Shanghai, Halve-It, Bob's 27, Killer)
+            if (recommendedTargets.isNotEmpty()) {
+                val targetHaloColor = ambience.emeraldBannerHex.toComposeColor().copy(alpha = 0.85f)
+                for (target in recommendedTargets) {
+                    drawTargetSpecHighlight(
+                        center = center,
+                        boardRadius = boardRadius,
+                        spec = target,
+                        color = targetHaloColor,
+                        rimColor = brassLight,
+                    )
+                }
             }
 
             // Fléchettes déjà plantées (perspective 2.5D)
@@ -616,6 +633,85 @@ private fun DrawScope.drawSegmentHighlight(
                 size = Size(midRadius * 2f, midRadius * 2f),
                 style = Stroke(width = 3.2f),
             )
+        }
+    }
+}
+
+private fun DrawScope.drawTargetSpecHighlight(
+    center: Offset,
+    boardRadius: Float,
+    spec: VariantTargetSpec,
+    color: Color,
+    rimColor: Color,
+) {
+    when (spec.kind) {
+        TargetSpecKind.DOUBLE_BULL -> {
+            drawCircle(
+                color = color.copy(alpha = 0.45f),
+                radius = boardRadius * DartboardGeometry.DOUBLE_BULL_RADIUS,
+                center = center,
+            )
+            drawCircle(
+                color = rimColor,
+                radius = boardRadius * (DartboardGeometry.DOUBLE_BULL_RADIUS + 0.015f),
+                center = center,
+                style = Stroke(width = 3.0f),
+            )
+        }
+        TargetSpecKind.BULL_ANY -> {
+            drawCircle(
+                color = color.copy(alpha = 0.36f),
+                radius = boardRadius * DartboardGeometry.SINGLE_BULL_RADIUS,
+                center = center,
+            )
+            drawCircle(
+                color = rimColor,
+                radius = boardRadius * DartboardGeometry.SINGLE_BULL_RADIUS,
+                center = center,
+                style = Stroke(width = 3.0f),
+            )
+        }
+        TargetSpecKind.ANY_DOUBLE -> {
+            val mid = boardRadius * (DartboardGeometry.DOUBLE_INNER_RADIUS + DartboardGeometry.DOUBLE_OUTER_RADIUS) / 2f
+            drawCircle(color = color.copy(alpha = 0.30f), radius = mid, center = center, style = Stroke(width = boardRadius * 0.052f))
+            drawCircle(color = rimColor, radius = boardRadius * DartboardGeometry.DOUBLE_OUTER_RADIUS, center = center, style = Stroke(width = 2.6f))
+        }
+        TargetSpecKind.ANY_TRIPLE -> {
+            val mid = boardRadius * (DartboardGeometry.TRIPLE_INNER_RADIUS + DartboardGeometry.TRIPLE_OUTER_RADIUS) / 2f
+            drawCircle(color = color.copy(alpha = 0.30f), radius = mid, center = center, style = Stroke(width = boardRadius * 0.052f))
+            drawCircle(color = rimColor, radius = boardRadius * DartboardGeometry.TRIPLE_OUTER_RADIUS, center = center, style = Stroke(width = 2.6f))
+        }
+        TargetSpecKind.EXACT_DOUBLE -> {
+            val seg = DartSegment.double(spec.number)
+            drawSegmentHighlight(center = center, boardRadius = boardRadius, segment = seg, color = rimColor)
+        }
+        TargetSpecKind.NUMBER -> {
+            if (spec.number == 25) {
+                drawCircle(color = color.copy(alpha = 0.36f), radius = boardRadius * DartboardGeometry.SINGLE_BULL_RADIUS, center = center)
+                drawCircle(color = rimColor, radius = boardRadius * DartboardGeometry.SINGLE_BULL_RADIUS, center = center, style = Stroke(width = 3.0f))
+            } else {
+                val (startRad, sweepRad) = DartboardGeometry.sectorArcBoundsRad(spec.number)
+                val startDeg = Math.toDegrees(startRad.toDouble()).toFloat()
+                val sweepDeg = Math.toDegrees(sweepRad.toDouble()).toFloat()
+                val outerPx = boardRadius * DartboardGeometry.DOUBLE_OUTER_RADIUS
+                drawArc(
+                    color = color.copy(alpha = 0.24f),
+                    startAngle = startDeg,
+                    sweepAngle = sweepDeg,
+                    useCenter = true,
+                    topLeft = center - Offset(outerPx, outerPx),
+                    size = Size(outerPx * 2f, outerPx * 2f),
+                )
+                drawArc(
+                    color = rimColor,
+                    startAngle = startDeg,
+                    sweepAngle = sweepDeg,
+                    useCenter = true,
+                    topLeft = center - Offset(outerPx, outerPx),
+                    size = Size(outerPx * 2f, outerPx * 2f),
+                    style = Stroke(width = 2.8f),
+                )
+            }
         }
     }
 }

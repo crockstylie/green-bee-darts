@@ -40,25 +40,38 @@ import fr.antoinehory.greenbeedarts.domain.board.DartSegment
 import fr.antoinehory.greenbeedarts.domain.model.DartThrowRecord
 import fr.antoinehory.greenbeedarts.domain.model.MatchState
 import fr.antoinehory.greenbeedarts.domain.rules.CheckoutCalculator
+import fr.antoinehory.greenbeedarts.domain.rules.CustomBaseType
 import fr.antoinehory.greenbeedarts.domain.rules.GameModeId
+import fr.antoinehory.greenbeedarts.domain.rules.VariantTargetSpec
+import fr.antoinehory.greenbeedarts.domain.rules.handlers.AroundTheClockRuleHandler
+import fr.antoinehory.greenbeedarts.domain.rules.handlers.Bobs27RuleHandler
+import fr.antoinehory.greenbeedarts.domain.rules.handlers.HalveItRuleHandler
+import fr.antoinehory.greenbeedarts.domain.rules.handlers.ShanghaiRuleHandler
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 import java.util.Locale
 
 /**
  * Ardoise craie à **hauteurs strictement figées** pour que la cible ne bouge jamais d'un pixel
- * pendant le remplissage de la volée (X01 et Cricket).
+ * pendant le remplissage de la volée (toutes les 8 variantes + Custom).
  */
 @Composable
 fun ChalkboardScoreHeader(
     match: MatchState,
     checkoutSuggestion: List<DartSegment>,
+    recommendedTargets: List<VariantTargetSpec> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     ChalkboardFrame(modifier = modifier.fillMaxWidth(), contentPadding = 10.dp) {
         when (match.rules.mode) {
+            GameModeId.X01 -> X01Chalkboard(match = match, checkoutSuggestion = checkoutSuggestion)
             GameModeId.CRICKET -> CricketChalkboard(match = match)
-            else -> X01Chalkboard(match = match, checkoutSuggestion = checkoutSuggestion)
+            GameModeId.CUSTOM -> when (match.rules.customBaseType) {
+                CustomBaseType.COUNTDOWN -> X01Chalkboard(match = match, checkoutSuggestion = checkoutSuggestion)
+                CustomBaseType.CLOSURE -> CricketChalkboard(match = match)
+                else -> VariantChalkboard(match = match, recommendedTargets = recommendedTargets)
+            }
+            else -> VariantChalkboard(match = match, recommendedTargets = recommendedTargets)
         }
     }
 }
@@ -441,6 +454,131 @@ private fun CricketThreeMarksCell(
                     color = inactiveColor,
                     radius = 2.6.dp.toPx(),
                     center = Offset(x, cy),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VariantChalkboard(
+    match: MatchState,
+    recommendedTargets: List<VariantTargetSpec>,
+) {
+    val ambience = LocalCosmeticLoadout.current.pubAmbience
+    val brassLight = ambience.brassLightHex.toComposeColor()
+    val emerald = ambience.emeraldBannerHex.toComposeColor()
+    val chalkText = ambience.chalkTextHex.toComposeColor()
+    val chalkMuted = ambience.chalkMutedHex.toComposeColor()
+    val active = match.currentPlayer
+    val rules = match.rules
+
+    val targetLabel = recommendedTargets.firstOrNull()?.shortLabel ?: when (rules.mode) {
+        GameModeId.KILLER -> active.killerNumber?.let { "#$it" } ?: "—"
+        GameModeId.HIGH_SCORE -> "${active.completedVisits + 1}/${rules.highScoreVisits}"
+        else -> "FREE"
+    }
+
+    val progressText = when (rules.mode) {
+        GameModeId.AROUND_THE_CLOCK -> "${active.targetIndex}/${AroundTheClockRuleHandler.buildSequence(rules).size}"
+        GameModeId.SHANGHAI -> "R${(active.targetIndex + 1).coerceAtMost(ShanghaiRuleHandler.totalRoundsCount(rules))}/${ShanghaiRuleHandler.totalRoundsCount(rules)}"
+        GameModeId.HALVE_IT -> "R${(active.targetIndex + 1).coerceAtMost(HalveItRuleHandler.activeSequence(rules).size)}/${HalveItRuleHandler.activeSequence(rules).size}"
+        GameModeId.BOBS_27 -> "R${(active.targetIndex + 1).coerceAtMost(Bobs27RuleHandler.buildSequence(rules).size)}/${Bobs27RuleHandler.buildSequence(rules).size}"
+        GameModeId.KILLER -> {
+            val lives = "${active.killerLives}/${rules.killerStartingLives}"
+            if (active.isKiller) "KILLER • $lives" else "#${active.killerNumber ?: "?"} • $lives"
+        }
+        GameModeId.HIGH_SCORE -> "V${(active.completedVisits + 1).coerceAtMost(rules.highScoreVisits)}/${rules.highScoreVisits}"
+        else -> "V${match.currentVisitNumber}"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(94.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = active.name.uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = brassLight,
+                    maxLines = 1,
+                )
+                Text(
+                    text = progressText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chalkMuted,
+                    maxLines = 1,
+                )
+            }
+            // Badge Cible active
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(emerald.copy(alpha = 0.85f))
+                    .border(1.dp, brassLight, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = "${stringResource(R.string.game_target_label)} $targetLabel",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = brassLight,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = active.score.toString(),
+                style = MaterialTheme.typography.displaySmall,
+                color = chalkText,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        // Ligne des 3 fléchettes + scores compacts des autres joueurs
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VisitDartPips(
+                throws = match.currentVisitThrows,
+                brassLight = brassLight,
+                emerald = emerald,
+                chalkText = chalkText,
+                chalkMuted = chalkMuted,
+            )
+            if (match.players.size > 1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    match.players.take(4).forEachIndexed { idx, p ->
+                        val isCurrent = idx == match.currentPlayerIndex
+                        val marker = when {
+                            p.isEliminated -> "✕"
+                            p.isKiller -> "☠"
+                            else -> ""
+                        }
+                        Text(
+                            text = "${p.name.take(4)}$marker:${p.score}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isCurrent) brassLight else if (p.isEliminated) chalkMuted.copy(alpha = 0.4f) else chalkMuted,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = String.format(Locale.US, "3DA %.1f", active.threeDartAverage),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chalkMuted,
                 )
             }
         }

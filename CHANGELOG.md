@@ -5,6 +5,15 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [0.2.0] - Lot 2 : 8 Variantes, Éditeur Custom, Bots IA, Persistance Room & Statistiques
+- **Catalogue complet des 8 variantes + Éditeur Custom** (`domain/rules/handlers/`) : `AroundTheClockRuleHandler` (ordres, bonus saut Double/Triple, filtres anneaux), `ShanghaiRuleHandler` (victoire instantanée Shanghai), `KillerRuleHandler` (numéro personnel unique, vies, suicide optionnel), `HalveItRuleHandler` (séquence configurable, pénalité %), `Bobs27RuleHandler` (séquence D1..D20 + DBull, élimination ou entraînement), `HighScoreRuleHandler` (bonus multiplicateurs optionnel) et `CustomRuleHandler` (`COUNTDOWN`, `ACCUMULATION`, `CLOSURE`, `SEQUENCE`).
+- **Bots IA Pub** (`PubBotPolicy`) : 4 niveaux alignés sur `DifficultyLevel` avec personnalités pub (`Paddy`, `Murphy`, `Seamus`, `MacNamara`), ciblage tactique sur les 9 modes et rythme réglable (`FAST` / `NORMAL` / `RELAXED`).
+- **Persistance locale Room 100 % offline** (`AppDatabase` v1 + KSP + DTO `kotlinx.serialization`) : sauvegarde/reprise automatique des parties depuis l'accueil, statistiques humaines strictement séparées **Virtuel vs Mode Compteur** (3DA, First-9, checkout max, 180s/140+/100+, segments, Heatmap 400 impacts), et favoris nommés de règles CRUD.
+- **Préférences DataStore & `SettingsScreen`** : sensibilité de confort gyro (`0.5×–2.0×`), mode tactile pur, mode gaucher/droitier, halo cible recommandée, réalisme physique, difficulté par défaut, rythme bots, `keepScreenOn` séparé et **éco dimming 90 s** en Mode Compteur.
+- **`StatsScreen`** : onglets **Virtuel / Compteur Réel / Comparer**, courbes Compose `Canvas` (évolution 3DA, **Heatmap d'impacts sur la cible**, répartition des segments), historique dépliable volée par volée et réinitialisation sécurisée.
+- **Améliorations bonus intégrées** : personnalités de bots, halo émeraude/laiton de cible recommandée sur `DartboardCanvas`, comparaison côte à côte Virtuel vs Compteur et gestion rapide des Favoris (1-tap, éditer, dupliquer, supprimer) sur `HomeScreen`.
+- **Tests** : **42/42 tests unitaires JVM verts** + **4/4 tests instrumentés Room verts** sur `emulator-5554`.
+
 ## [0.1.0] - Lot 1 : Socle, Moteur Pur (X01 & Cricket), Capteurs 1 Main, Canvas 2.5D & Mode Compteur
 - Initialisation complète du projet Android (`fr.antoinehory.greenbeedarts`, SDK 37, AGP 9.5.3, R8 global, Splash Screen Android 12+, Edge-to-Edge).
 - Icône adaptative XML « Médaillon Abeille & Cible » et architecture cosmétique `CosmeticLoadout` (`GREEN_BEE_CLASSIC`, `BEENNESS_BRASS`, `IRISH_PUB_DARK`).

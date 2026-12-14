@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,15 +30,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.antoinehory.greenbeedarts.R
+import fr.antoinehory.greenbeedarts.domain.model.SavedMatchSummary
+import fr.antoinehory.greenbeedarts.domain.model.SavedRulesFavorite
 import fr.antoinehory.greenbeedarts.ui.components.BrassActionButton
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.EmeraldPubBanner
 import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
+import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 
 /**
- * Écran d'accueil Pub Irlandais Green Bee Darts (Lot 1).
+ * Écran d'accueil Pub Irlandais Green Bee Darts (Lot 2 : reprise auto, favoris 1-tap,
+ * accès Stats & Réglages).
  */
 @Composable
 fun HomeScreen(
@@ -45,6 +50,15 @@ fun HomeScreen(
     onOpenScorerSetup: () -> Unit,
     onQuick501: () -> Unit,
     onQuickCricket: () -> Unit,
+    latestInProgress: SavedMatchSummary? = null,
+    favorites: List<SavedRulesFavorite> = emptyList(),
+    onResumeMatch: (SavedMatchSummary) -> Unit = {},
+    onLaunchFavorite: (SavedRulesFavorite) -> Unit = {},
+    onEditFavorite: (SavedRulesFavorite) -> Unit = {},
+    onDuplicateFavorite: (SavedRulesFavorite) -> Unit = {},
+    onDeleteFavorite: (SavedRulesFavorite) -> Unit = {},
+    onOpenStats: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val ambience = LocalCosmeticLoadout.current.pubAmbience
@@ -59,27 +73,56 @@ fun HomeScreen(
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(8.dp))
-
-            // Enseigne principale verte émeraude cerclée laiton
             EmeraldPubBanner(
                 title = stringResource(R.string.app_name).uppercase(),
                 subtitle = stringResource(R.string.app_tagline),
             )
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
 
-            // Écusson héraldique officiel Green Bee Darts (transparent haute définition, sans recadrage)
             Image(
                 painter = painterResource(R.drawable.green_bee_emblem),
                 contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.size(236.dp),
+                modifier = Modifier.size(196.dp),
             )
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
+
+            // Carte Reprise automatique depuis Room
+            if (latestInProgress != null) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onResumeMatch(latestInProgress) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = brassLight.copy(alpha = 0.14f),
+                    border = BorderStroke(1.5.dp, brassLight),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "▶ ${stringResource(R.string.home_resume_match)} • ${latestInProgress.title}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = brassLight,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = latestInProgress.scoresPreview,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chalkText.copy(alpha = 0.85f),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
 
             // Carte principale 1 : Jeu Virtuel à 1 main
             Surface(
@@ -92,7 +135,7 @@ fun HomeScreen(
                 border = BorderStroke(1.8.dp, brassLight),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -100,7 +143,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleLarge,
                         color = brassLight,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.home_play_virtual_sub),
                         style = MaterialTheme.typography.bodyMedium,
@@ -110,14 +153,14 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             // Carte principale 2 : Mode Compteur (cible réelle + loupe ×2.5)
             ChalkboardFrame(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpenScorerSetup),
-                contentPadding = 16.dp,
+                contentPadding = 14.dp,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -128,7 +171,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleLarge,
                         color = chalkText,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.home_scorer_mode_sub),
                         style = MaterialTheme.typography.bodyMedium,
@@ -138,7 +181,7 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(14.dp))
 
             // Raccourcis rapides façon sous-bock
             Row(
@@ -157,10 +200,83 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
+
+            // Navigation secondaire : Stats & Réglages
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SlateActionButton(
+                    text = "📊 ${stringResource(R.string.home_nav_stats)}",
+                    onClick = onOpenStats,
+                    modifier = Modifier.weight(1f),
+                )
+                SlateActionButton(
+                    text = "⚙ ${stringResource(R.string.home_nav_settings)}",
+                    onClick = onOpenSettings,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            // Favoris Custom 1-tap avec duplication / édition / suppression (Bonus Lot 2)
+            if (favorites.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.home_favorites).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = brassLight,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    favorites.take(5).forEach { fav ->
+                        ChalkboardFrame(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onLaunchFavorite(fav) },
+                            contentPadding = 10.dp,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "★ ${fav.name}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = chalkText,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        text = "${fav.rules.mode.name.replace('_', ' ')} • ${fav.sessionType.name.take(7)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chalkMuted,
+                                    )
+                                }
+                                Row {
+                                    TextButton(onClick = { onEditFavorite(fav) }) {
+                                        Text(stringResource(R.string.home_edit), color = brassLight, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    TextButton(onClick = { onDuplicateFavorite(fav) }) {
+                                        Text(stringResource(R.string.home_duplicate), color = chalkMuted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    TextButton(onClick = { onDeleteFavorite(fav) }) {
+                                        Text("✕", color = chalkMuted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
 
             Text(
-                text = stringResource(R.string.home_lot1_badge),
+                text = stringResource(R.string.home_edition_badge),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Medium,
                 color = chalkMuted.copy(alpha = 0.72f),

@@ -1,6 +1,8 @@
 package fr.antoinehory.greenbeedarts.ui.game
 
+import android.app.Activity
 import android.view.HapticFeedbackConstants
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -30,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -46,12 +51,14 @@ import fr.antoinehory.greenbeedarts.data.sensors.AimSensorController
 import fr.antoinehory.greenbeedarts.domain.board.DartSegment
 import fr.antoinehory.greenbeedarts.domain.model.MatchStatus
 import fr.antoinehory.greenbeedarts.domain.model.PlaySessionType
+import fr.antoinehory.greenbeedarts.domain.model.PlayerType
 import fr.antoinehory.greenbeedarts.domain.model.RuleFeedbackEvent
 import fr.antoinehory.greenbeedarts.domain.physics.DifficultyLevel
 import fr.antoinehory.greenbeedarts.ui.components.BeennessPowerSlider
 import fr.antoinehory.greenbeedarts.ui.components.BrassActionButton
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardScoreHeader
+import kotlinx.coroutines.delay
 import fr.antoinehory.greenbeedarts.ui.components.DartboardCanvas
 import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
 import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
@@ -86,8 +93,11 @@ fun GameRoute(
 
     val match = uiState.match
     val isScorerMode = match?.sessionType == PlaySessionType.REAL_BOARD_SCORER
+    val shouldKeepScreenOn = if (isScorerMode) uiState.keepScreenOnScorer else uiState.keepScreenOnVirtual
+    val isBotTurn = match?.currentPlayer?.type == PlayerType.BOT || uiState.isBotThrowing
     val isActivelyAimingVirtual = match != null &&
         match.sessionType == PlaySessionType.VIRTUAL_DARTS &&
+        !isBotTurn &&
         !uiState.touchOnlyAim &&
         sensorController.isSensorAvailable &&
         !uiState.isAnimatingThrow &&
@@ -95,9 +105,45 @@ fun GameRoute(
         match.dartsLeftInVisit > 0 &&
         match.lastFeedback !is RuleFeedbackEvent.Bust
 
-    DisposableEffect(isScorerMode) {
+    LaunchedEffect(uiState.sensorSensitivity) {
+        sensorController.sensitivity = uiState.sensorSensitivity
+    }
+
+    // Eco dimming après 90 s sans interaction en Mode Compteur
+    var lastInteractionMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var isEcoDimmed by remember { mutableStateOf(false) }
+    val activity = context as? Activity
+
+    LaunchedEffect(isScorerMode, shouldKeepScreenOn, uiState.batteryEcoDimming, lastInteractionMs) {
+        if (isScorerMode && shouldKeepScreenOn && uiState.batteryEcoDimming) {
+            isEcoDimmed = false
+            delay(90_000L)
+            isEcoDimmed = true
+        } else {
+            isEcoDimmed = false
+        }
+    }
+
+    DisposableEffect(isEcoDimmed, activity) {
+        val window = activity?.window
+        if (window != null) {
+            val attrs = window.attributes
+            attrs.screenBrightness = if (isEcoDimmed) 0.15f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            window.attributes = attrs
+        }
+        onDispose {
+            val w = activity?.window
+            if (w != null) {
+                val attrs = w.attributes
+                attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                w.attributes = attrs
+            }
+        }
+    }
+
+    DisposableEffect(shouldKeepScreenOn) {
         val previous = view.keepScreenOn
-        if (isScorerMode) view.keepScreenOn = true
+        view.keepScreenOn = shouldKeepScreenOn
         onDispose { view.keepScreenOn = previous }
     }
 
@@ -130,54 +176,68 @@ fun GameRoute(
         }
     }
 
-    GameScreen(
-        uiState = uiState,
-        sensorAimX = sensorAim.x,
-        sensorAimY = sensorAim.y,
-        onCalibrate = {
-            sensorController.calibrate()
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        },
-        onThrowRelease = { power01, holdMs, swayOffsetX, swayOffsetY ->
-            val baseAim = if (uiState.touchOnlyAim || !sensorController.isSensorAvailable) {
-                uiState.touchAimX to uiState.touchAimY
-            } else {
-                val stabilized = sensorController.readAntiRecoilAim()
-                stabilized.x to stabilized.y
-            }
-            viewModel.performVirtualThrow(
-                aimX = baseAim.first + swayOffsetX,
-                aimY = baseAim.second + swayOffsetY,
-                power01 = power01,
-                holdDurationMs = holdMs,
-            )
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        },
-        onTouchAimChanged = viewModel::setTouchAim,
-        onToggleTouchAim = viewModel::toggleTouchAimMode,
-        onScorerSegment = { seg, x, y ->
-            viewModel.recordScorerHit(seg, x, y)
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        },
-        onAdvanceVisit = {
-            viewModel.advanceVisit()
-            sensorController.calibrate()
-        },
-        onUndo = {
-            viewModel.undo()
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        },
-        onStartNextLeg = {
-            viewModel.startNextLeg()
-            sensorController.calibrate()
-        },
-        onRematch = {
-            viewModel.rematch()
-            sensorController.calibrate()
-        },
-        onBackHome = onBackHome,
-        modifier = modifier,
-    )
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent()
+                        lastInteractionMs = System.currentTimeMillis()
+                        if (isEcoDimmed) isEcoDimmed = false
+                    }
+                }
+            },
+    ) {
+        GameScreen(
+            uiState = uiState,
+            sensorAimX = sensorAim.x,
+            sensorAimY = sensorAim.y,
+            isEcoDimmed = isEcoDimmed,
+            onCalibrate = {
+                sensorController.calibrate()
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            },
+            onThrowRelease = { power01, holdMs, swayOffsetX, swayOffsetY ->
+                val baseAim = if (uiState.touchOnlyAim || !sensorController.isSensorAvailable) {
+                    uiState.touchAimX to uiState.touchAimY
+                } else {
+                    val stabilized = sensorController.readAntiRecoilAim()
+                    stabilized.x to stabilized.y
+                }
+                viewModel.performVirtualThrow(
+                    aimX = baseAim.first + swayOffsetX,
+                    aimY = baseAim.second + swayOffsetY,
+                    power01 = power01,
+                    holdDurationMs = holdMs,
+                )
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            },
+            onTouchAimChanged = viewModel::setTouchAim,
+            onToggleTouchAim = viewModel::toggleTouchAimMode,
+            onScorerSegment = { seg, x, y ->
+                viewModel.recordScorerHit(seg, x, y)
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            },
+            onAdvanceVisit = {
+                viewModel.advanceVisit()
+                sensorController.calibrate()
+            },
+            onUndo = {
+                viewModel.undo()
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            },
+            onStartNextLeg = {
+                viewModel.startNextLeg()
+                sensorController.calibrate()
+            },
+            onRematch = {
+                viewModel.rematch()
+                sensorController.calibrate()
+            },
+            onBackHome = onBackHome,
+        )
+    }
 }
 
 /**
@@ -199,6 +259,7 @@ fun GameScreen(
     onStartNextLeg: () -> Unit,
     onRematch: () -> Unit,
     onBackHome: () -> Unit,
+    isEcoDimmed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val match = uiState.match ?: return
@@ -256,12 +317,31 @@ fun GameScreen(
         null
     }
 
-    val badgeText = when (match.lastFeedback) {
+    val isBotTurn = match.currentPlayer.type == PlayerType.BOT || uiState.isBotThrowing
+
+    val badgeText = when (val fb = match.lastFeedback) {
         is RuleFeedbackEvent.Bust -> stringResource(R.string.game_bust)
         is RuleFeedbackEvent.BounceOut -> stringResource(R.string.game_bounce_out)
         is RuleFeedbackEvent.RobinHood -> stringResource(R.string.game_robin_hood)
         is RuleFeedbackEvent.OneEighty -> "180!"
-        else -> uiState.lastScoredBanner
+        is RuleFeedbackEvent.Shanghai -> stringResource(R.string.game_shanghai)
+        is RuleFeedbackEvent.Halved -> stringResource(R.string.game_halved)
+        is RuleFeedbackEvent.Eliminated -> "${fb.playerName} • ${stringResource(R.string.game_eliminated)}"
+        is RuleFeedbackEvent.BecameKiller -> stringResource(R.string.game_became_killer, fb.playerName)
+        is RuleFeedbackEvent.KillerAttack -> "${fb.targetName} (${fb.livesLeft})"
+        is RuleFeedbackEvent.HitTarget -> fb.label
+        else -> when {
+            isEcoDimmed -> stringResource(R.string.game_eco_dimmed)
+            isBotTurn && match.status == MatchStatus.IN_PROGRESS ->
+                stringResource(R.string.game_bot_thinking, match.currentPlayer.name)
+            else -> uiState.lastScoredBanner
+        }
+    }
+
+    val activeTargetHalo = if (uiState.showTargetHalo && !visitComplete && match.status == MatchStatus.IN_PROGRESS) {
+        uiState.recommendedTargets
+    } else {
+        emptyList()
     }
 
     PubWoodBackground(modifier = modifier.fillMaxSize()) {
@@ -366,6 +446,7 @@ fun GameScreen(
                 ChalkboardScoreHeader(
                     match = match,
                     checkoutSuggestion = uiState.checkoutSuggestion,
+                    recommendedTargets = uiState.recommendedTargets,
                 )
 
                 Box(
@@ -376,6 +457,7 @@ fun GameScreen(
                     DartboardCanvas(
                         plantedDarts = uiState.plantedDarts,
                         checkoutHintSegment = checkoutHintSeg,
+                        recommendedTargets = activeTargetHalo,
                         isScorerInteractive = !visitComplete && match.status == MatchStatus.IN_PROGRESS,
                         onScorerSegmentSelected = { seg, nx, ny -> onScorerSegment(seg, nx, ny) },
                         modifier = Modifier.fillMaxSize(),
@@ -447,11 +529,12 @@ fun GameScreen(
                         plantedDarts = uiState.plantedDarts,
                         aimX = effectiveAimX,
                         aimY = effectiveAimY,
-                        showAimReticle = showReticle,
+                        showAimReticle = showReticle && !isBotTurn,
                         reticleSpreadRadius = match.rules.difficulty.reticleSpreadRadius,
                         checkoutHintSegment = checkoutHintSeg,
+                        recommendedTargets = activeTargetHalo,
                         flyingDart = uiState.flyingDart,
-                        isTouchAimInteractive = uiState.touchOnlyAim && !visitComplete && !uiState.isAnimatingThrow,
+                        isTouchAimInteractive = uiState.touchOnlyAim && !isBotTurn && !visitComplete && !uiState.isAnimatingThrow,
                         onTouchAimChanged = onTouchAimChanged,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -471,6 +554,7 @@ fun GameScreen(
                 ChalkboardScoreHeader(
                     match = match,
                     checkoutSuggestion = uiState.checkoutSuggestion,
+                    recommendedTargets = uiState.recommendedTargets,
                 )
 
                 // Zone basse à hauteur fixe (156.dp) pour ne jamais déplacer la cible en fin de volée
@@ -480,7 +564,7 @@ fun GameScreen(
                         .height(156.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (visitComplete && match.status == MatchStatus.IN_PROGRESS) {
+                    if (visitComplete && match.status == MatchStatus.IN_PROGRESS && !isBotTurn) {
                         ChalkboardFrame(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -504,7 +588,7 @@ fun GameScreen(
                         BeennessPowerSlider(
                             difficulty = match.rules.difficulty,
                             leftHanded = uiState.leftHanded,
-                            enabled = !uiState.isAnimatingThrow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
+                            enabled = !isBotTurn && !uiState.isAnimatingThrow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
                             canUndo = uiState.canUndo,
                             onCalibrate = onCalibrate,
                             onUndo = onUndo,

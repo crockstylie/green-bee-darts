@@ -29,25 +29,26 @@ Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
 ---
 
 ## Lot 2 : Catalogue Complet des 8 Variantes, Éditeur Custom, Bots IA, Persistance Room & Statistiques
-- [ ] Implémentation des 6 autres handlers de règles (`domain/rules/handlers/`) + mode Custom :
+- [x] Implémentation des 6 autres handlers de règles (`domain/rules/handlers/`) + mode Custom :
   - `AroundTheClockRuleHandler` (ordres, bonus double/triple, filtres anneaux)
   - `ShanghaiRuleHandler` (victoire instantanée Shanghai)
   - `KillerRuleHandler` (numéro personnel, vies, suicide optionnel)
   - `HalveItRuleHandler` (séquence configurable, division par 2)
   - `Bobs27RuleHandler` (séquence doubles, mode élimination ou entraînement)
   - `HighScoreRuleHandler` (nombre de volées configurable)
-  - **Éditeur Custom** complet dans `SetupScreen` + sauvegarde en **Favoris nommés** (`RulesFavoriteEntity`)
-- [ ] Implémentation des Bots IA (`domain/ai/PubBotPolicy.kt`) :
-  - 4 profils alignés sur `DifficultyLevel` (choix stratégique X01/Cricket/Variantes + dispersion réaliste + pause/vitesse de tour réglable)
-- [ ] Création de la base Room (`data/local/AppDatabase.kt`) :
+  - **Éditeur Custom** complet dans `SetupScreen` (`CustomRuleHandler`) + sauvegarde en **Favoris nommés** (`RulesFavoriteEntity`) + raccourcis 1-tap / édition / duplication / suppression sur `HomeScreen`
+- [x] Implémentation des Bots IA (`domain/ai/PubBotPolicy.kt`) :
+  - 4 profils alignés sur `DifficultyLevel` avec personnalités pub (`Paddy`, `Murphy`, `Seamus`, `MacNamara`), choix stratégique sur les 9 modes, dispersion gaussienne réaliste et rythme réglable (`FAST` / `NORMAL` / `RELAXED`)
+- [x] Création de la base Room (`data/local/AppDatabase.kt`) :
   - `SavedMatchEntity` & `MatchDao` (sauvegarde automatique en cours + reprise depuis l'accueil + historique volée par volée)
-  - `PlayerStatsEntity` & `StatsDao` (séparation stats Virtuel vs Mode Compteur, 3DA, First-9, checkout max, 180s, distribution segments pour Heatmap)
+  - `PlayerStatsEntity` & `StatsDao` (séparation stricte stats Virtuel vs Mode Compteur, 3DA, First-9, checkout max, 180s, distribution segments pour Heatmap)
   - `RulesFavoriteEntity` & `RulesFavoriteDao`
-- [ ] Création de `UserPreferencesRepository` (DataStore) & `SettingsScreen` :
-  - Sensibilité capteurs de confort, mode tactile pur, mode droitier/gaucher, réalisme physique (fils/collisions), `keepScreenOn` + **Mode Éco Batterie** (dimming auto Mode Compteur)
-- [ ] Création de `StatsScreen` :
-  - Graphiques Compose `Canvas` (évolution 3DA, répartition segments, **Heatmap d'impacts sur la cible**, historique dépliable des parties)
-- [ ] Tests unitaires JVM de toutes les variantes, de l'éditeur custom et de `PubBotPolicy` + tests instrumentés Room
+- [x] Création de `UserPreferencesRepository` (DataStore) & `SettingsScreen` :
+  - Sensibilité capteurs de confort, mode tactile pur, mode droitier/gaucher, halo cible recommandée, réalisme physique (fils/collisions), rythme bots, `keepScreenOn` + **Mode Éco Batterie** (dimming auto `90 s` Mode Compteur)
+- [x] Création de `StatsScreen` :
+  - Filtre **Virtuel / Compteur / Comparaison côte à côte**, réinitialisation sécurisée, graphiques Compose `Canvas` (évolution 3DA, répartition segments, **Heatmap d'impacts sur la cible**, historique dépliable des parties)
+- [x] Bonus pré-Lot validés : personnalités de bots & rythme, halo émeraude/laiton de cible recommandée sur `DartboardCanvas`, comparaison côte à côte Virtuel vs Compteur + reset sécurisé, favoris rapides 1-tap / duplication / édition depuis `HomeScreen`
+- [x] Tests unitaires JVM de toutes les variantes, de l'éditeur custom, de `PubBotPolicy` et de `MatchSerialization` (**42/42 verts**) + tests instrumentés Room sur `emulator-5554` (**4/4 verts**)
 
 ---
 

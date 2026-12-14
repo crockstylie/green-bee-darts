@@ -22,6 +22,12 @@ sealed interface RuleFeedbackEvent {
     data class LegWon(val playerName: String) : RuleFeedbackEvent
     data class MatchWon(val playerName: String) : RuleFeedbackEvent
     data class CricketClosed(val number: Int) : RuleFeedbackEvent
+    data class Shanghai(val playerName: String, val roundNumber: Int) : RuleFeedbackEvent
+    data class Halved(val playerName: String, val newScore: Int) : RuleFeedbackEvent
+    data class Eliminated(val playerName: String) : RuleFeedbackEvent
+    data class BecameKiller(val playerName: String, val number: Int) : RuleFeedbackEvent
+    data class HitTarget(val label: String) : RuleFeedbackEvent
+    data class KillerAttack(val targetName: String, val livesLeft: Int) : RuleFeedbackEvent
 }
 
 /**

@@ -1,5 +1,7 @@
 package fr.antoinehory.greenbeedarts.domain.model
 
+import fr.antoinehory.greenbeedarts.domain.physics.DifficultyLevel
+
 /**
  * Nature du joueur (garde essentielle pour les futurs succès et classements Play Jeux).
  */
@@ -25,6 +27,15 @@ data class PlayerState(
     val legsWon: Int = 0,
     val setsWon: Int = 0,
     val cricketMarks: Map<Int, Int> = emptyMap(),
+    val targetIndex: Int = 0,
+    val killerNumber: Int? = null,
+    val killerLives: Int = 0,
+    val isKiller: Boolean = false,
+    val isEliminated: Boolean = false,
+    val completedVisits: Int = 0,
+    val roundHitMask: Int = 0,
+    val hitAnyTargetThisVisit: Boolean = false,
+    val botDifficulty: DifficultyLevel? = null,
 ) {
     /** Moyenne sur 3 fléchettes (3DA). */
     val threeDartAverage: Float
