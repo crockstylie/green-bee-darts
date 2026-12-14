@@ -71,15 +71,21 @@
     <string name="game_halved">SCORE HALVED!</string>
     <string name="game_became_killer">%1$s IS KILLER!</string>
     <string name="game_eco_dimmed">Eco dim active • Tap to wake</string>
+    <string name="game_eco_wake_hint">Eco sleep • Tap anywhere to wake (no dart recorded)</string>
 
     <string name="home_resume_match">Resume Match</string>
     <string name="home_favorites">Quick Favorites</string>
     <string name="home_nav_stats">Stats</string>
     <string name="home_nav_settings">Settings</string>
+    <string name="home_nav_rules">Rules</string>
+    <string name="home_nav_info">About</string>
+    <string name="home_stat_modes">Variants</string>
+    <string name="home_stat_offline">Offline</string>
+    <string name="home_stat_loupe">Loupe</string>
     <string name="home_duplicate">Duplicate</string>
     <string name="home_delete">Delete</string>
     <string name="home_edit">Edit</string>
-    <string name="home_edition_badge">Pub Edition • v0.2</string>
+    <string name="home_edition_badge">Pub Edition • v0.3</string>
 
     <string name="setup_variant_atc">Around Clock</string>
     <string name="setup_variant_shanghai">Shanghai</string>
@@ -119,8 +125,17 @@
     <string name="settings_touch_only">Touch-Only Aiming (Transports)</string>
     <string name="settings_left_handed">Left-Handed Layout</string>
     <string name="settings_target_halo">Recommended Target Halo</string>
+    <string name="settings_audio_haptics">Audio &amp; Haptics</string>
+    <string name="settings_sound_enabled">Pub Sound Effects (PCM)</string>
+    <string name="settings_sound_volume">Volume</string>
+    <string name="settings_haptics_enabled">Haptic Feedback</string>
+    <string name="settings_haptic_only_pub">Silent Pub Mode (Haptics only)</string>
+    <string name="settings_test_audio">Test Bell &amp; Haptics</string>
     <string name="settings_physics">Physics Realism</string>
     <string name="settings_default_diff">Default Difficulty</string>
+    <string name="settings_comfort">Accessibility &amp; Comfort</string>
+    <string name="settings_reduce_animations">Reduce Animations</string>
+    <string name="settings_preferred_double">Preferred Checkout Double</string>
     <string name="settings_bots">Pub Bots</string>
     <string name="settings_bot_pace">Bot Throw Pace</string>
     <string name="settings_pace_fast">Fast</string>
@@ -130,6 +145,10 @@
     <string name="settings_keep_on_scorer">Keep Screen On (Scorer Mode)</string>
     <string name="settings_keep_on_virtual">Keep Screen On (Virtual Mode)</string>
     <string name="settings_eco_dim">Eco Dimming after 90 s (Scorer)</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_lang_system">System</string>
+    <string name="settings_open_rules">Rules &amp; Checkout</string>
+    <string name="settings_open_info">About</string>
 
     <string name="stats_title">Stats &amp; History</string>
     <string name="stats_scope_virtual">Virtual</string>
@@ -150,4 +169,75 @@
     <string name="stats_cancel">Cancel</string>
     <string name="stats_confirm">Reset</string>
     <string name="stats_clear_history">Clear History</string>
+
+    <string name="diff_easy">Easy</string>
+    <string name="diff_normal">Normal</string>
+    <string name="diff_hard">Hard</string>
+    <string name="diff_pub_legend">Pub Legend</string>
+    <string name="rule_straight_in">Straight In</string>
+    <string name="rule_double_in">Double In</string>
+    <string name="rule_master_in">Master In</string>
+    <string name="rule_straight_out">Straight Out</string>
+    <string name="rule_double_out">Double Out</string>
+    <string name="rule_master_out">Master Out</string>
+    <string name="cricket_standard">Standard</string>
+    <string name="cricket_cut_throat">Cut-Throat</string>
+    <string name="cricket_no_score">No Score</string>
+    <string name="atc_1_20">1 → 20</string>
+    <string name="atc_20_1">20 → 1</string>
+    <string name="atc_1_20_bull">1 → 20 + Bull</string>
+    <string name="atc_1_20_dbull">1 → 20 + DBull</string>
+    <string name="ring_all">All</string>
+    <string name="ring_singles">Singles</string>
+    <string name="ring_doubles">Doubles</string>
+    <string name="ring_triples">Triples</string>
+    <string name="custom_base_countdown">Countdown</string>
+    <string name="custom_base_accumulation">Score</string>
+    <string name="custom_base_closure">Closure</string>
+    <string name="custom_base_sequence">Sequence</string>
+
+    <string name="mode_x01">X01 (301/501/701)</string>
+    <string name="mode_cricket">Cricket</string>
+    <string name="mode_around_clock">Around the Clock</string>
+    <string name="mode_shanghai">Shanghai</string>
+    <string name="mode_killer">Killer</string>
+    <string name="mode_halve_it">Halve-It</string>
+    <string name="mode_bobs_27">Bob\'s 27</string>
+    <string name="mode_high_score">High Score</string>
+    <string name="mode_custom">Custom Sandbox</string>
+
+    <string name="rules_title">Rules &amp; Checkout</string>
+    <string name="rules_checkout_title">X01 Checkout Calculator</string>
+    <string name="rules_checkout_score_hint">Remaining score (2–170)</string>
+    <string name="rules_preferred_double">Preferred double</string>
+    <string name="rules_no_checkout">No checkout possible in 3 darts.</string>
+    <string name="rules_codex_title">Game Variants Codex</string>
+    <string name="rules_x01_body">Start from 301, 501, 701 or 1001 and count down to exactly 0. Going below 0 or landing on 1 in Double/Master Out triggers a Bust.</string>
+    <string name="rules_x01_tip">Set up your favorite double (D16 or D20) early so you keep halving comfortably.</string>
+    <string name="rules_cricket_body">Close 15, 16, 17, 18, 19, 20 and Bull with 3 marks each. Extra hits score points on open opponents (or add penalties in Cut-Throat).</string>
+    <string name="rules_cricket_tip">Secure 20 and 19 first, then apply pressure with Bullseyes.</string>
+    <string name="rules_atc_body">Hit numbers in sequence from 1 to 20 (or reverse, optionally ending on Bull / Double Bull). Optional skip for Doubles and Triples.</string>
+    <string name="rules_atc_tip">Great warm-up to build rhythm across the entire dartboard.</string>
+    <string name="rules_shanghai_body">Each round targets one number in order (e.g. 1–7). Score singles, doubles and triples of that number. Hitting S+D+T in one visit is an instant Shanghai win.</string>
+    <string name="rules_shanghai_tip">Aim near the triple bed first: a miss often drops into the single.</string>
+    <string name="rules_killer_body">Every player gets a secret number. Hit it 3 times to become a Killer, then attack opponents\' numbers to remove their lives.</string>
+    <string name="rules_killer_tip">Watch out if suicide mode is active: hitting your own number as a Killer costs you a life.</string>
+    <string name="rules_halve_it_body">Follow a sequence of targets (15, 16, Doubles, 17, 18, Triples, 19, 20, Bull). Missing the target completely halves your total score.</string>
+    <string name="rules_halve_it_tip">Play safe singles late in the game to avoid losing half your lead.</string>
+    <string name="rules_bobs_27_body">Start at 27 and throw 3 darts at every double from D1 to D20 (and Bull optional). Each hit adds its value; zero hits subtract that double.</string>
+    <string name="rules_bobs_27_tip">The classic doubles practice drill — keeping a positive score is already solid.</string>
+    <string name="rules_highscore_body">Play a fixed number of visits (default 8) and rack up the highest total score possible. Optional bonus for doubles and triples.</string>
+    <string name="rules_highscore_tip">Stay glued to T20 or T19 depending on which grouping feels tighter.</string>
+    <string name="rules_custom_body">Build your own pub rule combining Countdown, Score, Closure or Sequence with custom targets and penalties, then save it as a Favorite.</string>
+    <string name="rules_custom_tip">Great for house rules and quick warm-up challenges.</string>
+
+    <string name="info_title">About &amp; Privacy</string>
+    <string name="info_developer_header">Developer</string>
+    <string name="info_contact_mail">Send Email</string>
+    <string name="info_rate_app">Rate 5 Stars</string>
+    <string name="info_more_apps">More Apps</string>
+    <string name="info_support_paypal">Buy a Pint (PayPal)</string>
+    <string name="info_socials">Links &amp; Socials</string>
+    <string name="info_privacy_title">Privacy Policy</string>
+    <string name="info_privacy_body">Green Bee Darts works 100% offline with zero ads, zero tracking, and zero third-party analytics. All scores, stats, and preferences stay locally on your device. Motion sensors are only used during virtual aiming and never recorded or transmitted. Optional Google Play Games and Nearby Connections will only activate when you choose to use them.</string>
 </resources>

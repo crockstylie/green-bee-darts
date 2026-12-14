@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -84,7 +86,15 @@ private fun VisitDartPips(
     chalkText: Color,
     chalkMuted: Color,
 ) {
+    val summaryDescription = buildString {
+        append("Volée: ")
+        for (i in 0 until 3) {
+            if (i > 0) append(", ")
+            append(throws.getOrNull(i)?.segment?.shortLabel ?: "vide")
+        }
+    }
     Row(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = summaryDescription },
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -127,7 +137,11 @@ private fun X01Chalkboard(
     val chalkMuted = ambience.chalkMutedHex.toComposeColor()
     val emerald = ambience.emeraldBannerHex.toComposeColor()
     val player = match.currentPlayer
-    val outLabel = match.rules.x01OutMode.name.replace('_', ' ')
+    val outLabel = when (match.rules.x01OutMode) {
+        fr.antoinehory.greenbeedarts.domain.rules.X01OutMode.STRAIGHT_OUT -> stringResource(R.string.rule_straight_out)
+        fr.antoinehory.greenbeedarts.domain.rules.X01OutMode.DOUBLE_OUT -> stringResource(R.string.rule_double_out)
+        fr.antoinehory.greenbeedarts.domain.rules.X01OutMode.MASTER_OUT -> stringResource(R.string.rule_master_out)
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         // Ligne 1 figée (24.dp) : mode + 3 témoins de volée
@@ -388,11 +402,9 @@ private fun CricketChalkboard(match: MatchState) {
 }
 
 /**
- * Cellule Cricket affichant explicitement **3 grands symboles de marquage** (ou [marksToClose] en custom) :
- * - Emplacements non touchés : petits ronds discrets.
- * - Touches 1 & 2 : barres craie épaisses inclinées, bien lisibles à bout de bras.
- * - Nombre fermé (3/3) : 3 barres **or laiton** encerclées dans une capsule dorée !
- * Hauteur constante garantie (zéro décalage de police, zéro mouvement de cible).
+ * Cellule Cricket iconique craie/laiton : progression `/` → `X` → `⊗` cerclé or laiton
+ * (et fallback multi-barres si [marksToClose] != 3 en règle custom).
+ * Hauteur constante garantie (`24.dp`, zéro décalage de cible).
  */
 @Composable
 private fun CricketThreeMarksCell(
@@ -406,16 +418,63 @@ private fun CricketThreeMarksCell(
 ) {
     val isClosed = marks >= marksToClose
     Canvas(modifier = modifier) {
-        val count = marksToClose.coerceIn(1, 5)
-        val slotSpacing = if (count <= 3) 14.dp.toPx() else 10.dp.toPx()
-        val totalSpan = (count - 1) * slotSpacing
         val cx = size.width / 2f
         val cy = size.height / 2f
         val alphaMult = if (dimmed) 0.45f else 1f
+        val strokePx = 2.8.dp.toPx()
 
-        // Capsule laiton autour des 3 symboles lorsque le nombre est fermé
+        if (marksToClose == 3) {
+            val r = 7.8.dp.toPx()
+            val markColor = (if (isClosed) brassColor else chalkColor).copy(alpha = alphaMult)
+            if (marks == 0) {
+                drawCircle(
+                    color = mutedColor.copy(alpha = 0.25f * alphaMult),
+                    radius = 2.6.dp.toPx(),
+                    center = Offset(cx, cy),
+                )
+            } else {
+                // Première barre `/`
+                drawLine(
+                    color = markColor,
+                    start = Offset(cx - r * 0.65f, cy + r * 0.65f),
+                    end = Offset(cx + r * 0.65f, cy - r * 0.65f),
+                    strokeWidth = strokePx,
+                    cap = StrokeCap.Round,
+                )
+                // Deuxième barre `\` → `X`
+                if (marks >= 2) {
+                    drawLine(
+                        color = markColor,
+                        start = Offset(cx - r * 0.65f, cy - r * 0.65f),
+                        end = Offset(cx + r * 0.65f, cy + r * 0.65f),
+                        strokeWidth = strokePx,
+                        cap = StrokeCap.Round,
+                    )
+                }
+                // Troisième marque : cercle laiton autour du X → `⊗`
+                if (isClosed) {
+                    drawCircle(
+                        color = brassColor.copy(alpha = 0.14f * alphaMult),
+                        radius = r + 1.8.dp.toPx(),
+                        center = Offset(cx, cy),
+                    )
+                    drawCircle(
+                        color = brassColor.copy(alpha = 0.94f * alphaMult),
+                        radius = r + 1.8.dp.toPx(),
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 2.0.dp.toPx()),
+                    )
+                }
+            }
+            return@Canvas
+        }
+
+        // Mode custom (1, 2, 4 ou 5 marques) : capsule + barres
+        val count = marksToClose.coerceIn(1, 5)
+        val slotSpacing = 10.dp.toPx()
+        val totalSpan = (count - 1) * slotSpacing
         if (isClosed) {
-            val padX = 11.dp.toPx()
+            val padX = 10.dp.toPx()
             val halfH = 9.dp.toPx()
             drawRoundRect(
                 color = brassColor.copy(alpha = 0.16f * alphaMult),
@@ -431,30 +490,22 @@ private fun CricketThreeMarksCell(
                 style = Stroke(width = 1.6.dp.toPx()),
             )
         }
-
-        val slashHalfH = 6.2.dp.toPx()
-        val slashLeanX = 2.6.dp.toPx()
+        val slashHalfH = 6.0.dp.toPx()
+        val slashLeanX = 2.4.dp.toPx()
         val activeColor = (if (isClosed) brassColor else chalkColor).copy(alpha = alphaMult)
         val inactiveColor = mutedColor.copy(alpha = 0.28f * alphaMult)
-
         for (i in 0 until count) {
             val x = cx - totalSpan / 2f + i * slotSpacing
             if (i < marks) {
-                // Symbole craie/laiton franc et épais
                 drawLine(
                     color = activeColor,
                     start = Offset(x - slashLeanX, cy + slashHalfH),
                     end = Offset(x + slashLeanX, cy - slashHalfH),
-                    strokeWidth = 3.0.dp.toPx(),
+                    strokeWidth = 2.8.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             } else {
-                // Emplacement libre discret
-                drawCircle(
-                    color = inactiveColor,
-                    radius = 2.6.dp.toPx(),
-                    center = Offset(x, cy),
-                )
+                drawCircle(color = inactiveColor, radius = 2.4.dp.toPx(), center = Offset(x, cy))
             }
         }
     }

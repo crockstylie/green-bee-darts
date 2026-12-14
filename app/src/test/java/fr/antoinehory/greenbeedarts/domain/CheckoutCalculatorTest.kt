@@ -53,4 +53,58 @@ class CheckoutCalculatorTest {
         assertEquals(180, path.sumOf { it.points })
         assertTrue(path.last().isMasterOutValid)
     }
+
+    @Test
+    fun suggestRoutesIncludesPreferredDoubleAndValidSums() {
+        val routes121D16 = CheckoutCalculator.suggestRoutes(
+            remaining = 121,
+            outMode = X01OutMode.DOUBLE_OUT,
+            preferredDouble = 16,
+            dartsLeft = 3,
+            maxRoutes = 3,
+        )
+        assertTrue(routes121D16.size >= 2)
+        assertTrue(routes121D16.any { it.isStandardPro })
+        assertTrue(routes121D16.any { it.isPreferredDouble && it.segments.last().label == "D16" })
+        for (route in routes121D16) {
+            assertEquals(121, route.segments.sumOf { it.points })
+            assertTrue(route.segments.last().isDoubleOutValid)
+        }
+
+        val routes64D20 = CheckoutCalculator.suggestRoutes(
+            remaining = 64,
+            outMode = X01OutMode.DOUBLE_OUT,
+            preferredDouble = 20,
+            dartsLeft = 3,
+            maxRoutes = 3,
+        )
+        assertTrue(routes64D20.any { it.isPreferredDouble && it.segments.last().label == "D20" })
+        for (route in routes64D20) {
+            assertEquals(64, route.segments.sumOf { it.points })
+        }
+    }
+
+    @Test
+    fun suggestRoutesReturnsEmptyForBogeysAndRespectsMaxRoutes() {
+        assertTrue(CheckoutCalculator.suggestRoutes(169, X01OutMode.DOUBLE_OUT, preferredDouble = 16).isEmpty())
+        assertTrue(CheckoutCalculator.suggestRoutes(159, X01OutMode.DOUBLE_OUT, preferredDouble = 20).isEmpty())
+        val limited = CheckoutCalculator.suggestRoutes(80, X01OutMode.DOUBLE_OUT, preferredDouble = 16, maxRoutes = 2)
+        assertTrue(limited.size in 1..2)
+        assertEquals(limited.map { CheckoutCalculator.format(it.segments) }.distinct().size, limited.size)
+    }
+
+    @Test
+    fun suggestRoutesSupportsStraightOut() {
+        val routes = CheckoutCalculator.suggestRoutes(
+            remaining = 60,
+            outMode = X01OutMode.STRAIGHT_OUT,
+            preferredDouble = 16,
+            dartsLeft = 3,
+            maxRoutes = 3,
+        )
+        assertTrue(routes.isNotEmpty())
+        for (route in routes) {
+            assertEquals(60, route.segments.sumOf { it.points })
+        }
+    }
 }

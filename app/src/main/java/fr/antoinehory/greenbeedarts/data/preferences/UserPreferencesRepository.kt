@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import fr.antoinehory.greenbeedarts.domain.model.BotPace
@@ -30,6 +31,13 @@ data class UserPreferences(
     val botPace: BotPace = BotPace.NORMAL,
     val showTargetHalo: Boolean = true,
     val defaultDifficulty: DifficultyLevel = DifficultyLevel.NORMAL,
+    val soundEnabled: Boolean = true,
+    val soundVolume: Float = 0.85f,
+    val hapticsEnabled: Boolean = true,
+    val hapticOnlyPubMode: Boolean = false,
+    val reduceAnimations: Boolean = false,
+    val preferredDouble: Int = 16,
+    val appLanguage: String = "system",
 )
 
 class UserPreferencesRepository(context: Context) {
@@ -52,6 +60,13 @@ class UserPreferencesRepository(context: Context) {
             defaultDifficulty = prefs[Keys.DEFAULT_DIFFICULTY]?.let { raw ->
                 DifficultyLevel.entries.firstOrNull { it.name == raw }
             } ?: DifficultyLevel.NORMAL,
+            soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
+            soundVolume = (prefs[Keys.SOUND_VOLUME] ?: 0.85f).coerceIn(0f, 1f),
+            hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+            hapticOnlyPubMode = prefs[Keys.HAPTIC_ONLY_PUB_MODE] ?: false,
+            reduceAnimations = prefs[Keys.REDUCE_ANIMATIONS] ?: false,
+            preferredDouble = (prefs[Keys.PREFERRED_DOUBLE] ?: 16).takeIf { it in listOf(20, 16, 12, 8, 4, 2) } ?: 16,
+            appLanguage = prefs[Keys.APP_LANGUAGE] ?: "system",
         )
     }
 
@@ -99,6 +114,34 @@ class UserPreferencesRepository(context: Context) {
         dataStore.edit { it[Keys.DEFAULT_DIFFICULTY] = difficulty.name }
     }
 
+    suspend fun setSoundEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SOUND_ENABLED] = enabled }
+    }
+
+    suspend fun setSoundVolume(value: Float) {
+        dataStore.edit { it[Keys.SOUND_VOLUME] = value.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
+    }
+
+    suspend fun setHapticOnlyPubMode(enabled: Boolean) {
+        dataStore.edit { it[Keys.HAPTIC_ONLY_PUB_MODE] = enabled }
+    }
+
+    suspend fun setReduceAnimations(enabled: Boolean) {
+        dataStore.edit { it[Keys.REDUCE_ANIMATIONS] = enabled }
+    }
+
+    suspend fun setPreferredDouble(doubleNumber: Int) {
+        dataStore.edit { it[Keys.PREFERRED_DOUBLE] = doubleNumber }
+    }
+
+    suspend fun setAppLanguage(languageTag: String) {
+        dataStore.edit { it[Keys.APP_LANGUAGE] = languageTag }
+    }
+
     private object Keys {
         val SENSOR_SENSITIVITY = floatPreferencesKey("sensor_sensitivity")
         val TOUCH_ONLY_AIM = booleanPreferencesKey("touch_only_aim")
@@ -111,5 +154,12 @@ class UserPreferencesRepository(context: Context) {
         val BOT_PACE = stringPreferencesKey("bot_pace")
         val SHOW_TARGET_HALO = booleanPreferencesKey("show_target_halo")
         val DEFAULT_DIFFICULTY = stringPreferencesKey("default_difficulty")
+        val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        val SOUND_VOLUME = floatPreferencesKey("sound_volume")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        val HAPTIC_ONLY_PUB_MODE = booleanPreferencesKey("haptic_only_pub_mode")
+        val REDUCE_ANIMATIONS = booleanPreferencesKey("reduce_animations")
+        val PREFERRED_DOUBLE = intPreferencesKey("preferred_double")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
     }
 }

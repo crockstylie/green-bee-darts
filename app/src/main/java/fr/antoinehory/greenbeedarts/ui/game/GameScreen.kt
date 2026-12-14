@@ -60,6 +60,14 @@ import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardScoreHeader
 import kotlinx.coroutines.delay
 import fr.antoinehory.greenbeedarts.ui.components.DartboardCanvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import fr.antoinehory.greenbeedarts.ui.components.PubMomentKind
+import fr.antoinehory.greenbeedarts.ui.components.PubMomentOverlay
 import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
 import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
@@ -76,6 +84,7 @@ fun GameRoute(
     viewModel: GameViewModel,
     launchConfig: MatchLaunchConfig,
     onBackHome: () -> Unit,
+    onOpenRules: (Int?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -109,18 +118,15 @@ fun GameRoute(
         sensorController.sensitivity = uiState.sensorSensitivity
     }
 
-    // Eco dimming après 90 s sans interaction en Mode Compteur
+    // Eco dimming après 90 s sans interaction en Mode Compteur (+ mise en veille manuelle)
     var lastInteractionMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isEcoDimmed by remember { mutableStateOf(false) }
     val activity = context as? Activity
 
     LaunchedEffect(isScorerMode, shouldKeepScreenOn, uiState.batteryEcoDimming, lastInteractionMs) {
-        if (isScorerMode && shouldKeepScreenOn && uiState.batteryEcoDimming) {
-            isEcoDimmed = false
+        if (isScorerMode && shouldKeepScreenOn && uiState.batteryEcoDimming && !isEcoDimmed) {
             delay(90_000L)
             isEcoDimmed = true
-        } else {
-            isEcoDimmed = false
         }
     }
 
@@ -128,7 +134,7 @@ fun GameRoute(
         val window = activity?.window
         if (window != null) {
             val attrs = window.attributes
-            attrs.screenBrightness = if (isEcoDimmed) 0.15f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            attrs.screenBrightness = if (isEcoDimmed) 0.14f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
             window.attributes = attrs
         }
         onDispose {
@@ -184,7 +190,6 @@ fun GameRoute(
                     while (true) {
                         awaitPointerEvent()
                         lastInteractionMs = System.currentTimeMillis()
-                        if (isEcoDimmed) isEcoDimmed = false
                     }
                 }
             },
@@ -194,6 +199,11 @@ fun GameRoute(
             sensorAimX = sensorAim.x,
             sensorAimY = sensorAim.y,
             isEcoDimmed = isEcoDimmed,
+            onToggleManualDim = { isEcoDimmed = !isEcoDimmed },
+            onWakeFromDim = {
+                lastInteractionMs = System.currentTimeMillis()
+                isEcoDimmed = false
+            },
             onCalibrate = {
                 sensorController.calibrate()
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -211,13 +221,11 @@ fun GameRoute(
                     power01 = power01,
                     holdDurationMs = holdMs,
                 )
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             },
             onTouchAimChanged = viewModel::setTouchAim,
             onToggleTouchAim = viewModel::toggleTouchAimMode,
             onScorerSegment = { seg, x, y ->
                 viewModel.recordScorerHit(seg, x, y)
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             },
             onAdvanceVisit = {
                 viewModel.advanceVisit()
@@ -234,6 +242,10 @@ fun GameRoute(
             onRematch = {
                 viewModel.rematch()
                 sensorController.calibrate()
+            },
+            onOpenRules = {
+                val activeScore = uiState.match?.currentPlayer?.score
+                onOpenRules(activeScore)
             },
             onBackHome = onBackHome,
         )
@@ -260,6 +272,9 @@ fun GameScreen(
     onRematch: () -> Unit,
     onBackHome: () -> Unit,
     isEcoDimmed: Boolean = false,
+    onToggleManualDim: () -> Unit = {},
+    onWakeFromDim: () -> Unit = {},
+    onOpenRules: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val match = uiState.match ?: return
@@ -344,7 +359,25 @@ fun GameScreen(
         emptyList()
     }
 
-    PubWoodBackground(modifier = modifier.fillMaxSize()) {
+    // Micro-secousse subtile du cabinet lors d'un temps fort (0 animation si reduceAnimations)
+    val shakeX = remember { Animatable(0f) }
+    LaunchedEffect(uiState.pubMoment?.id, uiState.reduceAnimations) {
+        val m = uiState.pubMoment ?: return@LaunchedEffect
+        if (uiState.reduceAnimations) return@LaunchedEffect
+        if (m.kind == PubMomentKind.ONE_EIGHTY || m.kind == PubMomentKind.BOUNCE_OUT || m.kind == PubMomentKind.ROBIN_HOOD) {
+            val amp = if (m.kind == PubMomentKind.ONE_EIGHTY) 10f else 14f
+            shakeX.animateTo(amp, tween(45))
+            shakeX.animateTo(-amp * 0.7f, tween(55))
+            shakeX.animateTo(amp * 0.35f, tween(50))
+            shakeX.animateTo(0f, tween(60))
+        }
+    }
+
+    PubWoodBackground(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer { translationX = shakeX.value },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -413,29 +446,63 @@ fun GameScreen(
                     }
                 }
 
-                // Sélecteur compact GYRO / TOUCH (en virtuel)
-                if (!isScorerMode && uiState.sensorAvailable) {
+                // Actions droites : [?] Aide Checkout/Règles + bougie veille éco (Compteur) ou GYRO/TOUCH (Virtuel)
+                Row(
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isScorerMode) {
+                        Surface(
+                            modifier = Modifier
+                                .height(34.dp)
+                                .width(34.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(onClick = onToggleManualDim),
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isEcoDimmed) brassLight.copy(alpha = 0.25f) else chalkBg.copy(alpha = 0.78f),
+                            border = BorderStroke(1.dp, brassDark.copy(alpha = 0.85f)),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(text = "☾", color = brassLight, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else if (uiState.sensorAvailable) {
+                        Surface(
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(onClick = onToggleTouchAim),
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (uiState.touchOnlyAim) chalkBg.copy(alpha = 0.82f) else emerald.copy(alpha = 0.90f),
+                            border = BorderStroke(1.dp, brassLight.copy(alpha = 0.72f)),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = if (uiState.touchOnlyAim) "TOUCH" else "GYRO",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = brassLight,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
                     Surface(
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
                             .height(34.dp)
+                            .width(34.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .clickable(onClick = onToggleTouchAim),
+                            .clickable(onClick = onOpenRules),
                         shape = RoundedCornerShape(999.dp),
-                        color = if (uiState.touchOnlyAim) chalkBg.copy(alpha = 0.82f) else emerald.copy(alpha = 0.90f),
-                        border = BorderStroke(1.dp, brassLight.copy(alpha = 0.72f)),
+                        color = chalkBg.copy(alpha = 0.78f),
+                        border = BorderStroke(1.dp, brassDark.copy(alpha = 0.85f)),
                     ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = if (uiState.touchOnlyAim) "TOUCH" else "GYRO",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = brassLight,
-                                maxLines = 1,
-                            )
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(text = "?", color = brassLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -654,6 +721,38 @@ fun GameScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                }
+            }
+        }
+
+        // Moment Pub éphémère (tampon craie/laiton + halo chaud d'applique)
+        PubMomentOverlay(
+            event = uiState.pubMoment,
+            reduceAnimations = uiState.reduceAnimations,
+        )
+
+        // Bouclier de réveil anti-fausse-saisie lorsque l'écran Mode Compteur est atténué
+        if (isEcoDimmed) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.56f))
+                    .pointerInput(Unit) {
+                        detectTapGestures { onWakeFromDim() }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = chalkBg.copy(alpha = 0.92f),
+                    border = BorderStroke(1.5.dp, brassLight),
+                ) {
+                    Text(
+                        text = stringResource(R.string.game_eco_wake_hint),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = brassLight,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    )
                 }
             }
         }

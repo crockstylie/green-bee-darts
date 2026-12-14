@@ -40,9 +40,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.nativeCanvas
@@ -55,7 +58,14 @@ import androidx.compose.ui.unit.dp
 import fr.antoinehory.greenbeedarts.R
 import fr.antoinehory.greenbeedarts.domain.physics.DifficultyLevel
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
+import fr.antoinehory.greenbeedarts.ui.theme.PubTextures
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import kotlin.math.abs
 
 /**
@@ -114,35 +124,24 @@ fun BeennessPowerSlider(
             )
             .drawWithCache {
                 val inset = 9.dp.toPx()
-                val rivetR = 3.2.dp.toPx()
-                val grainColor = woodDark.copy(alpha = 0.055f)
+                val rivetR = 3.6.dp.toPx()
+                val brassBrush = ShaderBrush(ImageShader(PubTextures.brushedBrass(), TileMode.Repeated, TileMode.Repeated))
                 onDrawBehind {
-                    // Subtil brossage métallique horizontal
-                    var y = 6f
-                    while (y < size.height) {
-                        drawLine(grainColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.2f)
-                        y += 7f
-                    }
-                    // Liseré interne gravé
+                    // Micro-stries de laiton brossé en cache
+                    drawRect(brush = brassBrush)
+                    // Double liseré interne gravé
                     drawRoundRect(
-                        color = woodDark.copy(alpha = 0.35f),
+                        color = woodDark.copy(alpha = 0.42f),
                         topLeft = Offset(5.dp.toPx(), 5.dp.toPx()),
                         size = Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()),
                         cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
-                        style = Stroke(width = 1.dp.toPx()),
+                        style = Stroke(width = 1.2.dp.toPx()),
                     )
-                    // 4 rivets bombés aux coins
-                    val corners = listOf(
-                        Offset(inset, inset),
-                        Offset(size.width - inset, inset),
-                        Offset(inset, size.height - inset),
-                        Offset(size.width - inset, size.height - inset),
-                    )
-                    for (c in corners) {
-                        drawCircle(woodDark.copy(alpha = 0.75f), rivetR + 1.2f, c + Offset(0.5f, 0.8f))
-                        drawCircle(brassLight, rivetR, c)
-                        drawCircle(Color.White.copy(alpha = 0.55f), rivetR * 0.42f, c - Offset(1f, 1f))
-                    }
+                    // 4 vis fendues / rivets bombés aux coins
+                    drawBrassRivet(Offset(inset, inset), rivetR, brassLight, brassDark, 0.55f)
+                    drawBrassRivet(Offset(size.width - inset, inset), rivetR, brassLight, brassDark, -0.35f)
+                    drawBrassRivet(Offset(inset, size.height - inset), rivetR, brassLight, brassDark, -0.6f)
+                    drawBrassRivet(Offset(size.width - inset, size.height - inset), rivetR, brassLight, brassDark, 0.25f)
                 }
             }
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -401,9 +400,24 @@ private fun BeennessPintMeter(
         }
     }
 
+    val bubblePhase = if (isPulling) {
+        val transition = rememberInfiniteTransition(label = "beenness_bubbles")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1100, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "bubble_phase",
+        ).value
+    } else {
+        0f
+    }
+
     Canvas(modifier = modifier) {
         val power = powerProvider().coerceIn(0f, 1f)
-        // Niveau repos agréable (~0.24) pour que la pinte soit toujours belle avant de tirer
+        // Niveau repos agréable (~0.72) pour que la pinte soit toujours belle avant de tirer
         val visualFill = if (isPulling) power.coerceIn(0.10f, 0.98f) else 0.72f
 
         val topY = 8f
@@ -497,11 +511,17 @@ private fun BeennessPintMeter(
                 size = Size(size.width, liquidBottomY - liquidTopY),
             )
 
-            // Fines bulles dorées montantes quand le joueur tire
+            // Micro-bulles montantes animées uniquement pendant la traction (0 FPS au repos)
             if (isPulling) {
-                drawCircle(foamColor.copy(alpha = 0.45f), 2f, Offset(cx - 10f, liquidTopY + 14f))
-                drawCircle(foamColor.copy(alpha = 0.35f), 1.5f, Offset(cx + 8f, liquidTopY + 22f))
-                drawCircle(foamColor.copy(alpha = 0.30f), 1.6f, Offset(cx - 2f, liquidTopY + 30f))
+                val span = (liquidBottomY - liquidTopY - 8f).coerceAtLeast(16f)
+                val b1 = (bubblePhase + 0.12f) % 1f
+                val b2 = (bubblePhase + 0.46f) % 1f
+                val b3 = (bubblePhase + 0.78f) % 1f
+                val b4 = (bubblePhase + 0.31f) % 1f
+                drawCircle(foamColor.copy(alpha = 0.50f), 2.1f, Offset(cx - 12f, liquidBottomY - b1 * span))
+                drawCircle(foamColor.copy(alpha = 0.42f), 1.6f, Offset(cx + 9f, liquidBottomY - b2 * span))
+                drawCircle(foamColor.copy(alpha = 0.38f), 1.9f, Offset(cx - 2f, liquidBottomY - b3 * span))
+                drawCircle(foamColor.copy(alpha = 0.32f), 1.4f, Offset(cx + 15f, liquidBottomY - b4 * span))
             }
 
             // Mousse crème bombée (*proper head*)

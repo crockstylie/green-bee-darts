@@ -53,25 +53,25 @@ Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
 ---
 
 ## Lot 3 : Direction Artistique Pub *Beenness*, Audio PCM, Haptique, Optimisation Batterie, Règles, `InfoScreen` & i18n (5 Langues)
-- [ ] Finition visuelle Pub Irlandais *Beenness* (`GreenBeeTheme`, inspirée du mood board officiel) :
-  - **Typographie Pub OFL embarquée (`res/font/*.ttf`)** : *Cinzel* (enseignes, titres, numéros de cible) + *Barlow Condensed* (ardoises, scores, puces) — 100 % hors-ligne, léger
-  - **Matières procédurales en cache (`drawWithCache` / `ImageBitmap`)** : boiserie acajou/noyer texturée (grain de bois fin), ardoise craie subtilement poussiéreuse, grain sisal fin sur la cible, laiton brossé micro-strié (0 allocation par frame, OLED sombre)
+- [x] Finition visuelle Pub Irlandais *Beenness* (`GreenBeeTheme`, inspirée du mood board officiel) :
+  - **Typographie Pub OFL embarquée (`res/font/*.ttf`)** : *Cinzel* variable (`cinzel_variable.ttf`) + *Barlow Condensed* (`regular`/`semibold`/`bold`) — 100 % hors-ligne, léger, chiffres tabulaires `tnum`
+  - **Matières procédurales en cache (`PubTextures.kt`, `ImageBitmap`)** : boiserie acajou/noyer texturée, ardoise craie poussiéreuse, grain sisal fin, laiton brossé micro-strié (0 allocation par frame, OLED sombre)
   - **Cabinet bois 2.5D & éclairage chaud** : cadre mouluré chanfreiné autour de la cible, ombre portée interne et cône lumineux chaud d’applique de pub
-  - **Ornements & finitions laiton/verre** : doubles liserés laiton biseautés avec coins/frises celtiques, vis fendues/rivets en relief sur la plaque *Beenness*, reflets spéculaires & mousse animée de la pinte *Beenness* (bulles uniquement pendant la traction), **bague laiton biseautée + reflet verre courbé** sur la loupe ×2.5, fléchettes 2.5D sculptées (moletage fût, ailettes dégradées, ombre de contact précise)
-  - **Marques Cricket craie iconiques** : progression `/` → `X` → `⊗` cerclé or laiton sur l’ardoise (tout en préservant les hauteurs figées)
-  - **Intégration des assets visuels externes (en cours de création)** : emblème abeille héroïque & visuels pub haute fidélité (`res/drawable-nodpi/` avec fallback vectoriel/Canvas), équilibre plein écran de `HomeScreen` sur grands écrans (suppression du vide inférieur ~34 % sur Pixel 10 Pro XL)
-  - **Finition `SetupScreen` & accessibilité** : localisation complète des puces affichant encore des enums bruts anglais (`EASY`, `PUB LEGEND`, `STRAIGHT IN`, `DOUBLE OUT`…), nettoyage des bounds d’accessibilité chevauchants des `VisitDartPips`
-  - Badges laiton et transitions douces respectant l’option « Réduire les animations »
-- [ ] Synthèse Audio PCM Kotlin pur (`data/audio/PubSoundEngine.kt`, `AudioTrack MODE_STATIC`) :
-  - Impact sisal, rebond métallique sur fil, collision *Robin Hood*, mousse/verre *Beenness*, cloche de pub, fanfare 180 & Checkout + retours haptiques calibrés
-- [ ] Audit & optimisation Batterie (`keepScreenOn`) :
-  - Vérification 0 capteur actif hors visée, 0 recomposition au repos (`drawWithCache`), dimming automatique après `90 s` en Mode Compteur
-- [ ] Création de `RulesScreen` :
-  - Codex interactif des 8 variantes + calculateur interactif de Checkout X01 + accès rapide `[?]` en pleine partie
-- [ ] Création de `InfoScreen` (aligné standard développeur Antoine Crock Hory) :
+  - **Ornements & finitions laiton/verre** : doubles liserés laiton biseautés, vis fendues/rivets en relief (`drawBrassRivet`), reflets spéculaires & mousse animée de la pinte *Beenness* (bulles uniquement pendant la traction), **bague laiton biseautée + reflet verre courbé** sur la loupe ×2.5, fléchettes 2.5D sculptées (moletage fût, collerette métallique, ailettes dégradées)
+  - **Marques Cricket craie iconiques** : progression `/` → `X` → `⊗` cerclé or laiton sur l’ardoise (hauteurs figées `24.dp`/`27.dp` préservées)
+  - **Équilibre plein écran `HomeScreen`** : emblème `220.dp`, ligne `Règles`/`À propos`, barre sous-bocks (`8+ / 100% / ×2.5`) sans favoris
+  - **Finition `SetupScreen`, `SettingsScreen` & accessibilité** : localisation complète des enums (`LocalizedLabels.kt`), nettoyage sémantique `VisitDartPips` (`clearAndSetSemantics`), transitions respectant « Réduire les animations »
+  - **« Moment Pub »** (`PubMomentOverlay.kt`) : cachets craie/laiton (`180!`, `CHECKOUT!`, `SHANGHAI!`, `BULLSEYE!`, `ROBIN HOOD!`, `BOUNCE-OUT`, `SLÁINTE!`) + flash applique chaude + micro-secousse cabinet (`reduceAnimations` respecté, 0 FPS au repos)
+- [x] Synthèse Audio PCM Kotlin pur (`data/audio/PubSoundEngine.kt`, `AudioTrack MODE_STATIC`) + Haptique calibrée (`data/audio/PubHaptics.kt`) :
+  - Impact sisal, Bull, rebond métallique sur fil, collision *Robin Hood*, mousse/verre *Beenness*, cloche de pub, fanfares `180`/`Checkout`/`Shanghai`, tic sous-bock & undo + slider de volume + **Mode Pub silencieux (haptique seul)** + bouton **Tester** dans `SettingsScreen`
+- [x] Audit & optimisation Batterie (`keepScreenOn`) :
+  - 0 capteur actif hors visée, 0 FPS forcé au repos, dimming auto `90 s` Mode Compteur avec **premier tap anti-fausse-frappe** (`game_eco_wake_hint`) + bouton manuel bougie (`☾`)
+- [x] Création de `RulesScreen` :
+  - Codex dépliable des 8 variantes (+ Custom) + **calculateur multi-routes de Checkout X01** avec double préféré (`D20`, `D16`, `D12`, `D8`), pré-rempli automatiquement depuis `[?]` en pleine partie
+- [x] Création de `InfoScreen` (aligné standard développeur Antoine Crock Hory) :
   - Liens `antoinehory.fr`, `contact@antoinehory.fr`, soutien PayPal (`paypal.me/kuroku`), notation 5 ⭐ Play Store (`fr.antoinehory.greenbeedarts`), catalogue `pub:Crock`, 6 icônes vectorielles XML réseaux sociaux, version dynamique via `PackageManager`, résumé confidentialité
-- [ ] Traduction complète en **5 langues** : `values/` (EN défaut), `values-fr/`, `values-de/`, `values-es/`, `values-pt/` + `locales_config.xml` + sélecteur de langue in-app (`FR | EN | DE | ES | PT`)
-- [ ] Audit Edge-to-Edge, UI adaptative et vérification build Release R8 (`:app:assembleRelease`)
+- [x] Traduction complète en **5 langues** : `values/` (EN défaut), `values-fr/`, `values-de/`, `values-es/`, `values-pt/` + `res/xml/locales_config.xml` + `LocaleHelper` (API 33+ `LocaleManager` / API 29–32 `SharedPreferences` + `wrapContext`) + sélecteur `SYS | FR | EN | DE | ES | PT`
+- [x] Vérification tests unitaires JVM (**45/45 verts** dont multi-routes `CheckoutCalculatorTest`) & build Release R8 complet (`:app:assembleRelease`)
 
 ---
 

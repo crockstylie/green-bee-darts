@@ -2,7 +2,6 @@ package fr.antoinehory.greenbeedarts.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,13 +23,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.antoinehory.greenbeedarts.R
+import fr.antoinehory.greenbeedarts.data.preferences.LocaleHelper
 import fr.antoinehory.greenbeedarts.data.preferences.UserPreferences
 import fr.antoinehory.greenbeedarts.domain.model.BotPace
 import fr.antoinehory.greenbeedarts.domain.physics.DifficultyLevel
+import fr.antoinehory.greenbeedarts.ui.common.localizedLabel
+import fr.antoinehory.greenbeedarts.ui.components.BrassActionButton
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.PubSelectChip
 import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
@@ -38,48 +42,88 @@ import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 import java.util.Locale
+import kotlin.math.roundToInt
+
+private val PREFERRED_DOUBLES = listOf(20, 16, 12, 8)
+private val LANGUAGE_OPTIONS = listOf(
+    LocaleHelper.TAG_SYSTEM to null,
+    "fr" to "FR",
+    "en" to "EN",
+    "de" to "DE",
+    "es" to "ES",
+    "pt" to "PT",
+)
 
 @Composable
 fun SettingsRoute(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    onOpenRules: () -> Unit = {},
+    onOpenInfo: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val prefs by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentLangTag = LocaleHelper.currentLanguageTag(context)
+
     SettingsScreen(
         prefs = prefs,
+        currentLanguageTag = currentLangTag,
         onBack = onBack,
         onSensitivityChange = viewModel::setSensorSensitivity,
         onTouchOnlyChange = viewModel::setTouchOnlyAim,
         onLeftHandedChange = viewModel::setLeftHanded,
         onTargetHaloChange = viewModel::setShowTargetHalo,
+        onSoundEnabledChange = viewModel::setSoundEnabled,
+        onSoundVolumeChange = viewModel::setSoundVolume,
+        onHapticsEnabledChange = viewModel::setHapticsEnabled,
+        onHapticOnlyPubChange = viewModel::setHapticOnlyPubMode,
+        onTestAudioHaptics = viewModel::testAudioAndHaptics,
         onWireBounceChange = viewModel::setWireBounceEnabled,
         onDartCollisionChange = viewModel::setDartCollisionEnabled,
         onDefaultDifficultyChange = viewModel::setDefaultDifficulty,
+        onReduceAnimationsChange = viewModel::setReduceAnimations,
+        onPreferredDoubleChange = viewModel::setPreferredDouble,
         onBotPaceChange = viewModel::setBotPace,
         onKeepScreenOnScorerChange = viewModel::setKeepScreenOnScorer,
         onKeepScreenOnVirtualChange = viewModel::setKeepScreenOnVirtual,
         onEcoDimChange = viewModel::setBatteryEcoDimming,
+        onLanguageChange = { tag ->
+            viewModel.setAppLanguage(tag)
+            LocaleHelper.applyLanguage(context, tag)
+        },
+        onOpenRules = onOpenRules,
+        onOpenInfo = onOpenInfo,
         modifier = modifier,
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     prefs: UserPreferences,
+    currentLanguageTag: String,
     onBack: () -> Unit,
     onSensitivityChange: (Float) -> Unit,
     onTouchOnlyChange: (Boolean) -> Unit,
     onLeftHandedChange: (Boolean) -> Unit,
     onTargetHaloChange: (Boolean) -> Unit,
+    onSoundEnabledChange: (Boolean) -> Unit,
+    onSoundVolumeChange: (Float) -> Unit,
+    onHapticsEnabledChange: (Boolean) -> Unit,
+    onHapticOnlyPubChange: (Boolean) -> Unit,
+    onTestAudioHaptics: () -> Unit,
     onWireBounceChange: (Boolean) -> Unit,
     onDartCollisionChange: (Boolean) -> Unit,
     onDefaultDifficultyChange: (DifficultyLevel) -> Unit,
+    onReduceAnimationsChange: (Boolean) -> Unit,
+    onPreferredDoubleChange: (Int) -> Unit,
     onBotPaceChange: (BotPace) -> Unit,
     onKeepScreenOnScorerChange: (Boolean) -> Unit,
     onKeepScreenOnVirtualChange: (Boolean) -> Unit,
     onEcoDimChange: (Boolean) -> Unit,
+    onLanguageChange: (String) -> Unit,
+    onOpenRules: () -> Unit,
+    onOpenInfo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ambience = LocalCosmeticLoadout.current.pubAmbience
@@ -103,19 +147,37 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = brassLight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
             // Capteurs & Contrôles
             ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.settings_controls).uppercase(), style = MaterialTheme.typography.labelSmall, color = brassLight)
+                    Text(
+                        stringResource(R.string.settings_controls).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(stringResource(R.string.settings_sensitivity), style = MaterialTheme.typography.bodyMedium, color = chalkText)
-                        Text(String.format(Locale.US, "%.2f×", prefs.sensorSensitivity), style = MaterialTheme.typography.bodyMedium, color = brassLight)
+                        Text(
+                            stringResource(R.string.settings_sensitivity),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = chalkText,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            String.format(Locale.US, "%.2f×", prefs.sensorSensitivity),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = brassLight,
+                        )
                     }
                     Slider(
                         value = prefs.sensorSensitivity,
@@ -132,16 +194,96 @@ fun SettingsScreen(
                 }
             }
 
+            // Audio & Haptique
+            ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.settings_audio_haptics).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
+                    PrefSwitchRow(stringResource(R.string.settings_sound_enabled), prefs.soundEnabled, onSoundEnabledChange, emerald, brassLight, chalkText)
+                    if (prefs.soundEnabled && !prefs.hapticOnlyPubMode) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                stringResource(R.string.settings_sound_volume),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = chalkText,
+                            )
+                            Text(
+                                "${(prefs.soundVolume * 100f).roundToInt()}%",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = brassLight,
+                            )
+                        }
+                        Slider(
+                            value = prefs.soundVolume,
+                            onValueChange = onSoundVolumeChange,
+                            valueRange = 0f..1f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = brassLight,
+                                activeTrackColor = emerald,
+                            ),
+                        )
+                    }
+                    PrefSwitchRow(stringResource(R.string.settings_haptics_enabled), prefs.hapticsEnabled, onHapticsEnabledChange, emerald, brassLight, chalkText)
+                    PrefSwitchRow(stringResource(R.string.settings_haptic_only_pub), prefs.hapticOnlyPubMode, onHapticOnlyPubChange, emerald, brassLight, chalkText)
+                    BrassActionButton(
+                        text = stringResource(R.string.settings_test_audio),
+                        onClick = onTestAudioHaptics,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
             // Physique & Difficulté
             ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.settings_physics).uppercase(), style = MaterialTheme.typography.labelSmall, color = brassLight)
+                    Text(
+                        stringResource(R.string.settings_physics).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
                     PrefSwitchRow(stringResource(R.string.setup_wire_bounce), prefs.wireBounceEnabled, onWireBounceChange, emerald, brassLight, chalkText)
                     PrefSwitchRow(stringResource(R.string.setup_dart_collision), prefs.dartCollisionEnabled, onDartCollisionChange, emerald, brassLight, chalkText)
-                    Text(stringResource(R.string.settings_default_diff).uppercase(), style = MaterialTheme.typography.labelSmall, color = brassLight)
+                    Text(
+                        stringResource(R.string.settings_default_diff).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         DifficultyLevel.entries.forEach { diff ->
-                            PubSelectChip(diff.name.replace('_', ' '), prefs.defaultDifficulty == diff, { onDefaultDifficultyChange(diff) })
+                            PubSelectChip(diff.localizedLabel(), prefs.defaultDifficulty == diff, { onDefaultDifficultyChange(diff) })
+                        }
+                    }
+                }
+            }
+
+            // Accessibilité & Confort
+            ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.settings_comfort).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
+                    PrefSwitchRow(stringResource(R.string.settings_reduce_animations), prefs.reduceAnimations, onReduceAnimationsChange, emerald, brassLight, chalkText)
+                    Text(
+                        stringResource(R.string.settings_preferred_double).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PREFERRED_DOUBLES.forEach { doubleNum ->
+                            PubSelectChip(
+                                label = "D$doubleNum",
+                                selected = prefs.preferredDouble == doubleNum,
+                                onClick = { onPreferredDoubleChange(doubleNum) },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
@@ -150,8 +292,16 @@ fun SettingsScreen(
             // Bots Pub
             ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.settings_bots).uppercase(), style = MaterialTheme.typography.labelSmall, color = brassLight)
-                    Text(stringResource(R.string.settings_bot_pace), style = MaterialTheme.typography.bodyMedium, color = chalkText)
+                    Text(
+                        stringResource(R.string.settings_bots).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
+                    Text(
+                        stringResource(R.string.settings_bot_pace),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = chalkText,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PubSelectChip(stringResource(R.string.settings_pace_fast), prefs.botPace == BotPace.FAST, { onBotPaceChange(BotPace.FAST) }, Modifier.weight(1f))
                         PubSelectChip(stringResource(R.string.settings_pace_normal), prefs.botPace == BotPace.NORMAL, { onBotPaceChange(BotPace.NORMAL) }, Modifier.weight(1f))
@@ -163,12 +313,58 @@ fun SettingsScreen(
             // Batterie & Affichage
             ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.settings_battery).uppercase(), style = MaterialTheme.typography.labelSmall, color = brassLight)
+                    Text(
+                        stringResource(R.string.settings_battery).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
                     PrefSwitchRow(stringResource(R.string.settings_keep_on_scorer), prefs.keepScreenOnScorer, onKeepScreenOnScorerChange, emerald, brassLight, chalkText)
                     PrefSwitchRow(stringResource(R.string.settings_keep_on_virtual), prefs.keepScreenOnVirtual, onKeepScreenOnVirtualChange, emerald, brassLight, chalkText)
                     PrefSwitchRow(stringResource(R.string.settings_eco_dim), prefs.batteryEcoDimming, onEcoDimChange, emerald, brassLight, chalkText)
                 }
             }
+
+            // Langue de l'application
+            ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.settings_language).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        LANGUAGE_OPTIONS.forEach { (tag, fixedLabel) ->
+                            val label = fixedLabel ?: stringResource(R.string.settings_lang_system)
+                            PubSelectChip(
+                                label = label,
+                                selected = currentLanguageTag == tag,
+                                onClick = { onLanguageChange(tag) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Accès rapide Règles & Infos
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SlateActionButton(
+                    text = stringResource(R.string.settings_open_rules),
+                    onClick = onOpenRules,
+                    modifier = Modifier.weight(1f),
+                )
+                SlateActionButton(
+                    text = stringResource(R.string.settings_open_info),
+                    onClick = onOpenInfo,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
             Spacer(Modifier.height(10.dp))
         }
     }
@@ -188,7 +384,16 @@ private fun PrefSwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.weight(1f))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = textColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
+        )
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,

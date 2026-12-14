@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,16 +33,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
+import fr.antoinehory.greenbeedarts.ui.theme.PubTextures
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 
 /**
- * Fond boiserie sombre façon cabinet de Pub Irlandais (optimisé OLED basse luminance).
+ * Fond boiserie sombre texturé façon cabinet de Pub Irlandais (optimisé OLED basse luminance).
  */
 @Composable
 fun PubWoodBackground(
@@ -50,41 +57,64 @@ fun PubWoodBackground(
     val ambience = LocalCosmeticLoadout.current.pubAmbience
     val woodDark = ambience.woodPanelDarkHex.toComposeColor()
     val woodMid = ambience.woodPanelMidHex.toComposeColor()
+    val woodHighlight = ambience.woodHighlightHex.toComposeColor()
     val deep = ambience.backgroundDeepHex.toComposeColor()
+    val grainBrush = remember {
+        ShaderBrush(ImageShader(PubTextures.woodGrain(), TileMode.Repeated, TileMode.Repeated))
+    }
 
     Box(
         modifier = modifier.drawWithCache {
             val plankCount = 7
             val plankWidth = size.width / plankCount
             val baseBrush = Brush.verticalGradient(
-                colors = listOf(woodMid.copy(alpha = 0.75f), woodDark, deep),
+                colors = listOf(woodMid.copy(alpha = 0.82f), woodDark, deep),
+            )
+            // Halo chaud d'applique pub au-dessus de la cible/enseigne
+            val sconceGlow = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFFFD07B).copy(alpha = 0.14f),
+                    woodHighlight.copy(alpha = 0.22f),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.5f, size.height * 0.20f),
+                radius = maxOf(size.width, size.height) * 0.56f,
             )
             val vignetteBrush = Brush.radialGradient(
                 colors = listOf(
-                    ambience.woodHighlightHex.toComposeColor().copy(alpha = 0.25f),
                     Color.Transparent,
-                    deep.copy(alpha = 0.78f),
+                    deep.copy(alpha = 0.45f),
+                    deep.copy(alpha = 0.86f),
                 ),
-                center = Offset(size.width * 0.5f, size.height * 0.28f),
-                radius = maxOf(size.width, size.height) * 0.78f,
+                center = Offset(size.width * 0.5f, size.height * 0.34f),
+                radius = maxOf(size.width, size.height) * 0.82f,
             )
             onDrawBehind {
                 drawRect(brush = baseBrush)
                 for (i in 0 until plankCount) {
                     val x = i * plankWidth
-                    val alpha = if (i % 2 == 0) 0.14f else 0.05f
+                    val alpha = if (i % 2 == 0) 0.16f else 0.05f
                     drawRect(
                         color = woodMid.copy(alpha = alpha),
                         topLeft = Offset(x, 0f),
                         size = Size(plankWidth, size.height),
                     )
+                    // Rainure biseautée entre planches
                     drawLine(
-                        color = deep.copy(alpha = 0.55f),
+                        color = deep.copy(alpha = 0.65f),
                         start = Offset(x, 0f),
                         end = Offset(x, size.height),
-                        strokeWidth = 2f,
+                        strokeWidth = 2.4f,
+                    )
+                    drawLine(
+                        color = woodHighlight.copy(alpha = 0.18f),
+                        start = Offset(x + 2.4f, 0f),
+                        end = Offset(x + 2.4f, size.height),
+                        strokeWidth = 1f,
                     )
                 }
+                drawRect(brush = grainBrush)
+                drawRect(brush = sconceGlow)
                 drawRect(brush = vignetteBrush)
             }
         },
@@ -93,7 +123,7 @@ fun PubWoodBackground(
 }
 
 /**
- * Cadre ardoise craie entouré de bois sombre et de rivets laiton aux coins.
+ * Cadre ardoise craie texturé, moulure bois, double liseré laiton biseauté et vis fendues.
  */
 @Composable
 fun ChalkboardFrame(
@@ -106,37 +136,57 @@ fun ChalkboardFrame(
     val frameWood = ambience.chalkboardFrameHex.toComposeColor()
     val brassLight = ambience.brassLightHex.toComposeColor()
     val brassDark = ambience.brassDarkHex.toComposeColor()
+    val chalkBrush = remember {
+        ShaderBrush(ImageShader(PubTextures.chalkDust(), TileMode.Repeated, TileMode.Repeated))
+    }
 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(frameWood)
             .border(
-                width = 1.5.dp,
+                width = 1.6.dp,
                 brush = Brush.linearGradient(listOf(brassLight, brassDark, brassLight)),
                 shape = RoundedCornerShape(12.dp),
             )
             .padding(5.dp)
             .clip(RoundedCornerShape(8.dp))
             .drawWithCache {
-                val borderColor = brassLight.copy(alpha = 0.25f)
+                val radius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+                val innerInset = 2.5.dp.toPx()
+                val innerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                val outerLine = brassLight.copy(alpha = 0.34f)
+                val innerLine = brassDark.copy(alpha = 0.45f)
+                val innerShadow = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = 0.34f),
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.16f),
+                    ),
+                )
                 onDrawBehind {
+                    drawRoundRect(color = slateBg, cornerRadius = radius)
+                    drawRoundRect(brush = chalkBrush, cornerRadius = radius)
+                    drawRoundRect(brush = innerShadow, cornerRadius = radius)
                     drawRoundRect(
-                        color = slateBg,
-                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
-                    )
-                    drawRoundRect(
-                        color = borderColor,
-                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                        color = outerLine,
+                        cornerRadius = radius,
                         style = Stroke(width = 1.dp.toPx()),
                     )
-                    // Discrets rivets laiton dans les coins
-                    val inset = 6.dp.toPx()
-                    val r = 2.2.dp.toPx()
-                    drawCircle(brassLight, r, Offset(inset, inset))
-                    drawCircle(brassLight, r, Offset(size.width - inset, inset))
-                    drawCircle(brassLight, r, Offset(inset, size.height - inset))
-                    drawCircle(brassLight, r, Offset(size.width - inset, size.height - inset))
+                    drawRoundRect(
+                        color = innerLine,
+                        topLeft = Offset(innerInset, innerInset),
+                        size = Size(size.width - innerInset * 2f, size.height - innerInset * 2f),
+                        cornerRadius = innerRadius,
+                        style = Stroke(width = 0.8.dp.toPx()),
+                    )
+                    // Discrets rivets / vis fendues laiton aux coins
+                    val inset = 7.dp.toPx()
+                    val r = 2.4.dp.toPx()
+                    drawBrassRivet(Offset(inset, inset), r, brassLight, brassDark, 0.45f)
+                    drawBrassRivet(Offset(size.width - inset, inset), r, brassLight, brassDark, -0.35f)
+                    drawBrassRivet(Offset(inset, size.height - inset), r, brassLight, brassDark, -0.6f)
+                    drawBrassRivet(Offset(size.width - inset, size.height - inset), r, brassLight, brassDark, 0.2f)
                 }
             }
             .padding(contentPadding),
@@ -145,7 +195,7 @@ fun ChalkboardFrame(
 }
 
 /**
- * Enseigne verte émeraude cerclée de laiton (façon panneau de pub irlandais).
+ * Enseigne verte émeraude cerclée de double liseré laiton biseauté et motifs celtiques d'angle.
  */
 @Composable
 fun EmeraldPubBanner(
@@ -159,6 +209,9 @@ fun EmeraldPubBanner(
     val brassLight = ambience.brassLightHex.toComposeColor()
     val brassDark = ambience.brassDarkHex.toComposeColor()
     val cream = ambience.foamCreamHex.toComposeColor()
+    val woodGrain = remember {
+        ShaderBrush(ImageShader(PubTextures.woodGrain(), TileMode.Repeated, TileMode.Repeated))
+    }
 
     Box(
         modifier = modifier
@@ -166,16 +219,41 @@ fun EmeraldPubBanner(
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.verticalGradient(listOf(emeraldTop, emeraldBottom)))
             .border(
-                width = 2.dp,
+                width = 2.2.dp,
                 brush = Brush.linearGradient(listOf(brassLight, brassDark, brassLight)),
                 shape = RoundedCornerShape(14.dp),
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .drawWithCache {
+                val inset = 4.5.dp.toPx()
+                val cr = CornerRadius(10.dp.toPx(), 10.dp.toPx())
+                val brassColor = brassLight.copy(alpha = 0.55f)
+                val sheen = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.08f), Color.Transparent),
+                    endY = size.height * 0.5f,
+                )
+                onDrawBehind {
+                    drawRect(brush = woodGrain, alpha = 0.35f)
+                    drawRect(brush = sheen)
+                    drawRoundRect(
+                        color = brassColor,
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                        cornerRadius = cr,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                    // Petits losanges/trèfles géométriques aux coins
+                    val d = inset + 6.5.dp.toPx()
+                    val r = 2.5.dp.toPx()
+                    drawCircle(brassLight.copy(alpha = 0.72f), r, Offset(d, d))
+                    drawCircle(brassLight.copy(alpha = 0.72f), r, Offset(size.width - d, d))
+                    drawCircle(brassLight.copy(alpha = 0.72f), r, Offset(d, size.height - d))
+                    drawCircle(brassLight.copy(alpha = 0.72f), r, Offset(size.width - d, size.height - d))
+                }
+            }
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.layout.Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
@@ -187,7 +265,7 @@ fun EmeraldPubBanner(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = cream.copy(alpha = 0.85f),
+                    color = cream.copy(alpha = 0.88f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -218,7 +296,7 @@ fun BrassActionButton(
         enabled = enabled,
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.2.dp, if (enabled) brassLight else brassDark.copy(alpha = 0.4f)),
+        border = BorderStroke(1.3.dp, if (enabled) brassLight else brassDark.copy(alpha = 0.4f)),
         colors = ButtonDefaults.buttonColors(
             containerColor = brassMid,
             contentColor = textDark,
@@ -330,4 +408,32 @@ fun PubSelectChip(
             )
         }
     }
+}
+
+/** Dessine un rivet / tête de vis fendue laiton en relief. */
+internal fun DrawScope.drawBrassRivet(
+    center: Offset,
+    radius: Float,
+    brassLight: Color,
+    brassDark: Color,
+    slotAngleRad: Float = 0.4f,
+) {
+    drawCircle(Color.Black.copy(alpha = 0.5f), radius * 1.15f, center + Offset(0.8f, 1.0f))
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(brassLight, brassDark),
+            center = center + Offset(-radius * 0.3f, -radius * 0.3f),
+            radius = radius * 1.6f,
+        ),
+        radius = radius,
+        center = center,
+    )
+    val dx = kotlin.math.cos(slotAngleRad) * radius * 0.65f
+    val dy = kotlin.math.sin(slotAngleRad) * radius * 0.65f
+    drawLine(
+        color = brassDark.copy(alpha = 0.85f),
+        start = Offset(center.x - dx, center.y - dy),
+        end = Offset(center.x + dx, center.y + dy),
+        strokeWidth = maxOf(0.8f, radius * 0.24f),
+    )
 }

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Retours haptiques calibrés (permission normale, zéro donnée sensible) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Capteurs optionnels : fallback tactile automatique si absent -->
     <uses-feature
         android:name="android.hardware.sensor.gyroscope"
@@ -16,6 +19,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.GreenBeeDarts.Starting">

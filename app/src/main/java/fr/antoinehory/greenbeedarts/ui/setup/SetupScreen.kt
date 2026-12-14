@@ -50,6 +50,7 @@ import fr.antoinehory.greenbeedarts.domain.rules.GameModeId
 import fr.antoinehory.greenbeedarts.domain.rules.VariantTargetSpec
 import fr.antoinehory.greenbeedarts.domain.rules.X01InMode
 import fr.antoinehory.greenbeedarts.domain.rules.X01OutMode
+import fr.antoinehory.greenbeedarts.ui.common.localizedLabel
 import fr.antoinehory.greenbeedarts.ui.components.BrassActionButton
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.PubSelectChip
@@ -326,13 +327,13 @@ fun SetupScreen(
                             SectionLabel(stringResource(R.string.setup_x01_in))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 X01InMode.entries.forEach { opt ->
-                                    PubSelectChip(opt.name.replace('_', ' '), x01In == opt, { x01In = opt })
+                                    PubSelectChip(opt.localizedLabel(), x01In == opt, { x01In = opt })
                                 }
                             }
                             SectionLabel(stringResource(R.string.setup_x01_out))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 X01OutMode.entries.forEach { opt ->
-                                    PubSelectChip(opt.name.replace('_', ' '), x01Out == opt, { x01Out = opt })
+                                    PubSelectChip(opt.localizedLabel(), x01Out == opt, { x01Out = opt })
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -358,7 +359,7 @@ fun SetupScreen(
                             SectionLabel(stringResource(R.string.setup_cricket_mode))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CricketMode.entries.forEach { opt ->
-                                    PubSelectChip(opt.name.replace('_', ' '), cricketMode == opt, { cricketMode = opt })
+                                    PubSelectChip(opt.localizedLabel(), cricketMode == opt, { cricketMode = opt })
                                 }
                             }
                             StepperField("Marks", cricketMarks, 1..5, { cricketMarks = it })
@@ -369,13 +370,13 @@ fun SetupScreen(
                             SectionLabel(stringResource(R.string.setup_atc_order))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 AroundTheClockOrder.entries.forEach { ord ->
-                                    PubSelectChip(ord.name.replace('_', ' '), atcOrder == ord, { atcOrder = ord })
+                                    PubSelectChip(ord.localizedLabel(), atcOrder == ord, { atcOrder = ord })
                                 }
                             }
                             SectionLabel(stringResource(R.string.setup_ring_filter))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 AllowedRingFilter.entries.forEach { rf ->
-                                    PubSelectChip(rf.name.replace('_', ' '), atcRing == rf, { atcRing = rf })
+                                    PubSelectChip(rf.localizedLabel(), atcRing == rf, { atcRing = rf })
                                 }
                             }
                             SettingSwitchRow(stringResource(R.string.setup_atc_skip), atcSkip, { atcSkip = it }, emerald, brassLight, chalkText)
@@ -444,13 +445,13 @@ fun SetupScreen(
                             SectionLabel(stringResource(R.string.setup_custom_base))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CustomBaseType.entries.forEach { b ->
-                                    PubSelectChip(b.name, customBase == b, { customBase = b })
+                                    PubSelectChip(b.localizedLabel(), customBase == b, { customBase = b })
                                 }
                             }
                             SectionLabel(stringResource(R.string.setup_ring_filter))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 AllowedRingFilter.entries.forEach { rf ->
-                                    PubSelectChip(rf.name.replace('_', ' '), customRing == rf, { customRing = rf })
+                                    PubSelectChip(rf.localizedLabel(), customRing == rf, { customRing = rf })
                                 }
                             }
                             SectionLabel(stringResource(R.string.setup_custom_penalty))
@@ -482,7 +483,7 @@ fun SetupScreen(
                         SectionLabel(stringResource(R.string.setup_difficulty))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             DifficultyLevel.entries.forEach { level ->
-                                PubSelectChip(level.name.replace('_', ' '), difficulty == level, { difficulty = level })
+                                PubSelectChip(level.localizedLabel(), difficulty == level, { difficulty = level })
                             }
                         }
                         SectionLabel(stringResource(R.string.setup_realism))
@@ -550,7 +551,7 @@ fun SetupScreen(
                                 label = {
                                     Text(
                                         if (slot.type == PlayerType.BOT) {
-                                            "${stringResource(R.string.setup_bot_badge)} (${slot.botDifficulty?.name?.replace('_', ' ') ?: difficulty.name})"
+                                            "${stringResource(R.string.setup_bot_badge)} (${(slot.botDifficulty ?: difficulty).localizedLabel()})"
                                         } else {
                                             stringResource(R.string.setup_player_hint, idx + 1)
                                         },

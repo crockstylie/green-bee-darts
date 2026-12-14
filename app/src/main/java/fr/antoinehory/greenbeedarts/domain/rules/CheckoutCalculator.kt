@@ -173,6 +173,92 @@ object CheckoutCalculator {
     fun format(segments: List<DartSegment>): String =
         segments.joinToString(separator = " • ") { it.label }
 
+    /** Route de finition typée retournée par [suggestRoutes]. */
+    data class CheckoutRoute(
+        val segments: List<DartSegment>,
+        val isPreferredDouble: Boolean,
+        val isStandardPro: Boolean,
+    )
+
+    /**
+     * Propose jusqu'à [maxRoutes] routes alternatives pour [remaining] :
+     * 1) La route pro/standard de référence si elle existe.
+     * 2) Une route se terminant sur le double préféré [preferredDouble] (en Double/Master Out).
+     * 3) Une route alternative supplémentaire se terminant sur un autre double classique.
+     */
+    fun suggestRoutes(
+        remaining: Int,
+        outMode: X01OutMode = X01OutMode.DOUBLE_OUT,
+        preferredDouble: Int = 16,
+        dartsLeft: Int = 3,
+        maxRoutes: Int = 3,
+    ): List<CheckoutRoute> {
+        if (dartsLeft <= 0 || remaining <= 0 || remaining > 60 * dartsLeft) return emptyList()
+        if (outMode != X01OutMode.STRAIGHT_OUT && remaining == 1) return emptyList()
+
+        val routes = mutableListOf<CheckoutRoute>()
+        val seenKeys = mutableSetOf<String>()
+
+        fun addIfUnique(route: List<DartSegment>, isPro: Boolean = false) {
+            if (route.isEmpty() || route.size > dartsLeft) return
+            val key = route.joinToString("-") { it.label }
+            if (!seenKeys.add(key)) return
+            val last = route.last()
+            val matchesPref = outMode != X01OutMode.STRAIGHT_OUT &&
+                last.ring == RingType.DOUBLE && last.number == preferredDouble
+            routes.add(CheckoutRoute(segments = route, isPreferredDouble = matchesPref, isStandardPro = isPro))
+        }
+
+        // 1. Route standard
+        val standard = suggest(remaining, outMode, dartsLeft)
+        if (standard.isNotEmpty()) {
+            addIfUnique(standard, isPro = true)
+        }
+
+        // 2. Route privilégiant le double préféré
+        if (outMode != X01OutMode.STRAIGHT_OUT && routes.size < maxRoutes) {
+            val prefSeg = DartSegment.double(preferredDouble.coerceIn(1, 20))
+            findRouteEndingWith(remaining, prefSeg, dartsLeft)?.let { addIfUnique(it) }
+        }
+
+        // 3. Alternatives sur d'autres doubles de confort (D16, D20, D12, D8, D10, DBULL)
+        val fallbackFinishers = when (outMode) {
+            X01OutMode.DOUBLE_OUT -> listOf(d(16), d(20), d(12), d(8), d(10), DartSegment.DOUBLE_BULL)
+            X01OutMode.MASTER_OUT -> listOf(d(16), d(20), d(12), t(20), t(16), DartSegment.DOUBLE_BULL)
+            X01OutMode.STRAIGHT_OUT -> listOf(s(20), d(20), t(20), DartSegment.DOUBLE_BULL, DartSegment.BULL)
+        }
+        for (finisher in fallbackFinishers) {
+            if (routes.size >= maxRoutes) break
+            if (routes.any { it.segments.last() == finisher }) continue
+            findRouteEndingWith(remaining, finisher, dartsLeft)?.let { addIfUnique(it) }
+        }
+
+        return routes.take(maxRoutes)
+    }
+
+    private fun findRouteEndingWith(remaining: Int, finisher: DartSegment, dartsLeft: Int): List<DartSegment>? {
+        if (finisher.points == remaining) return listOf(finisher)
+        if (dartsLeft < 2) return null
+
+        val neededAfterFinisher = remaining - finisher.points
+        if (neededAfterFinisher <= 0) return null
+
+        // 2 fléchettes : [setup, finisher]
+        SETUP_SEGMENTS.firstOrNull { it.points == neededAfterFinisher }?.let {
+            return listOf(it, finisher)
+        }
+        if (dartsLeft < 3) return null
+
+        // 3 fléchettes : [s1, s2, finisher]
+        for (first in SETUP_SEGMENTS) {
+            val need = neededAfterFinisher - first.points
+            if (need <= 0) continue
+            val second = SETUP_SEGMENTS.firstOrNull { it.points == need }
+            if (second != null) return listOf(first, second, finisher)
+        }
+        return null
+    }
+
     private fun s(number: Int) = DartSegment.single(number)
     private fun d(number: Int) = DartSegment.double(number)
     private fun t(number: Int) = DartSegment.triple(number)

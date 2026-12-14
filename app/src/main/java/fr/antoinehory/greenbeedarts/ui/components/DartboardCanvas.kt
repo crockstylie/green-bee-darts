@@ -26,9 +26,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -38,9 +41,12 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
+import fr.antoinehory.greenbeedarts.R
 import fr.antoinehory.greenbeedarts.domain.board.DartSegment
 import fr.antoinehory.greenbeedarts.domain.board.DartboardGeometry
 import fr.antoinehory.greenbeedarts.domain.board.RingType
@@ -51,6 +57,7 @@ import fr.antoinehory.greenbeedarts.domain.physics.PlantedDart
 import fr.antoinehory.greenbeedarts.domain.rules.TargetSpecKind
 import fr.antoinehory.greenbeedarts.domain.rules.VariantTargetSpec
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
+import fr.antoinehory.greenbeedarts.ui.theme.PubTextures
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 import kotlin.math.PI
 import kotlin.math.cos
@@ -211,6 +218,15 @@ fun DartboardCanvas(
         val brassDark = ambience.brassDarkHex.toComposeColor()
         val alertRed = ambience.crimsonAlertHex.toComposeColor()
         val dashedEffect = remember { PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f) }
+        val context = LocalContext.current
+        val numberTypeface = remember(context) {
+            ResourcesCompat.getFont(context, R.font.cinzel_variable)
+                ?.let { Typeface.create(it, Typeface.BOLD) }
+                ?: Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        }
+        val sisalBrush = remember {
+            ShaderBrush(ImageShader(PubTextures.sisalGrain(), TileMode.Repeated, TileMode.Repeated))
+        }
 
         Box(
             modifier = Modifier
@@ -221,8 +237,8 @@ fun DartboardCanvas(
                     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = numberTextColor
                         textAlign = Paint.Align.CENTER
-                        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                        textSize = boardRadius * 0.145f
+                        typeface = numberTypeface
+                        textSize = boardRadius * 0.142f
                     }
                     onDrawBehind {
                         drawFullDartboard(
@@ -231,6 +247,7 @@ fun DartboardCanvas(
                             skin = boardSkin,
                             wireColor = wireColor,
                             numberPaint = textPaint,
+                            sisalBrush = sisalBrush,
                         )
                     }
                 },
@@ -357,8 +374,8 @@ fun DartboardCanvas(
                     val paintLoupe = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = numberTextColor
                         textAlign = Paint.Align.CENTER
-                        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                        textSize = boardRadius * 0.145f
+                        typeface = numberTypeface
+                        textSize = boardRadius * 0.142f
                     }
                     // On ramène le point exact sous le doigt au centre de la loupe, zoomé ×2.5
                     translate(
@@ -372,6 +389,7 @@ fun DartboardCanvas(
                                 skin = boardSkin,
                                 wireColor = wireColor,
                                 numberPaint = paintLoupe,
+                                sisalBrush = sisalBrush,
                             )
                         }
                     }
@@ -396,9 +414,23 @@ fun DartboardCanvas(
                         radius = 4f,
                         center = rawLoupeCenter,
                     )
+                    // Reflet verre courbé sur la loupe ×2.5
+                    drawArc(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.28f), Color.Transparent),
+                            start = rawLoupeCenter - Offset(loupeRadiusPx * 0.7f, loupeRadiusPx * 0.8f),
+                            end = rawLoupeCenter,
+                        ),
+                        startAngle = 200f,
+                        sweepAngle = 82f,
+                        useCenter = false,
+                        topLeft = rawLoupeCenter - Offset(loupeRadiusPx * 0.82f, loupeRadiusPx * 0.82f),
+                        size = Size(loupeRadiusPx * 1.64f, loupeRadiusPx * 1.64f),
+                        style = Stroke(width = 8f, cap = StrokeCap.Round),
+                    )
                 }
 
-                // Bague laiton brossé de la loupe
+                // Double bague laiton biseautée de la loupe
                 drawCircle(
                     brush = Brush.linearGradient(
                         colors = listOf(brassLight, brassDark, brassLight),
@@ -407,7 +439,13 @@ fun DartboardCanvas(
                     ),
                     radius = loupeRadiusPx,
                     center = rawLoupeCenter,
-                    style = Stroke(width = 7f),
+                    style = Stroke(width = 8.5f),
+                )
+                drawCircle(
+                    color = brassLight.copy(alpha = 0.7f),
+                    radius = loupeRadiusPx - 5f,
+                    center = rawLoupeCenter,
+                    style = Stroke(width = 1.6f),
                 )
             }
         }
@@ -444,6 +482,7 @@ private fun DrawScope.drawFullDartboard(
     skin: BoardSkinSpec,
     wireColor: Color,
     numberPaint: Paint,
+    sisalBrush: ShaderBrush,
 ) {
     val sisalLight = skin.sisalLightHex.toComposeColor()
     val sisalDark = skin.sisalDarkHex.toComposeColor()
@@ -453,18 +492,36 @@ private fun DrawScope.drawFullDartboard(
     val bullInner = skin.bullInnerHex.toComposeColor()
     val numberRing = skin.numberRingHex.toComposeColor()
     val outerRim = skin.outerRimHex.toComposeColor()
+    val outerRimPx = boardRadius * DartboardGeometry.OUTER_RIM_RADIUS
 
-    // Ombre portée du cabinet
+    // Ombre portée du cabinet 2.5D
     drawCircle(
-        color = Color.Black.copy(alpha = 0.52f),
-        radius = boardRadius * (DartboardGeometry.OUTER_RIM_RADIUS + 0.03f),
-        center = center + Offset(0f, boardRadius * 0.025f),
+        color = Color.Black.copy(alpha = 0.60f),
+        radius = outerRimPx + boardRadius * 0.045f,
+        center = center + Offset(0f, boardRadius * 0.032f),
+    )
+
+    // Cadre bois mouluré chanfreiné autour de la cible
+    drawCircle(
+        brush = Brush.linearGradient(
+            colors = listOf(Color(0xFF4A2E1B), Color(0xFF1E120A), Color(0xFF3A2314)),
+            start = center - Offset(outerRimPx, outerRimPx),
+            end = center + Offset(outerRimPx, outerRimPx),
+        ),
+        radius = outerRimPx + boardRadius * 0.025f,
+        center = center,
+    )
+    drawCircle(
+        color = Color(0xFFCFA54B).copy(alpha = 0.45f),
+        radius = outerRimPx + boardRadius * 0.022f,
+        center = center,
+        style = Stroke(width = (boardRadius * 0.008f).coerceAtLeast(1.2f)),
     )
 
     // Cerclage extérieur et couronne de numéros
     drawCircle(
         color = outerRim,
-        radius = boardRadius * DartboardGeometry.OUTER_RIM_RADIUS,
+        radius = outerRimPx,
         center = center,
     )
     drawCircle(
@@ -525,6 +582,27 @@ private fun DrawScope.drawFullDartboard(
     val bullInnerPx = boardRadius * DartboardGeometry.DOUBLE_BULL_RADIUS
     drawCircle(color = bullOuter, radius = bullOuterPx, center = center)
     drawCircle(color = bullInner, radius = bullInnerPx, center = center)
+
+    // Grain fin de fibre sisal + cône lumineux chaud d'applique pub
+    drawCircle(brush = sisalBrush, radius = doubleOuterPx, center = center)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFFE1A0).copy(alpha = 0.14f), Color.Transparent),
+            center = center + Offset(0f, -doubleOuterPx * 0.55f),
+            radius = doubleOuterPx * 1.35f,
+        ),
+        radius = doubleOuterPx,
+        center = center,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.24f)),
+            center = center,
+            radius = outerRimPx,
+        ),
+        radius = outerRimPx,
+        center = center,
+    )
 
     // Fils métalliques radiaux (araignée)
     val wireStroke = (boardRadius * 0.0085f).coerceAtLeast(1.2f)
@@ -761,7 +839,7 @@ private fun DrawScope.drawDart25D(
         cap = StrokeCap.Round,
     )
 
-    // Fût laiton brossé
+    // Fût laiton brossé sculpté avec bagues de moletage
     drawLine(
         color = dartSkin.barrelPrimaryHex.toComposeColor(),
         start = barrelStart,
@@ -770,20 +848,26 @@ private fun DrawScope.drawDart25D(
         cap = StrokeCap.Round,
     )
     drawLine(
-        color = dartSkin.barrelAccentHex.toComposeColor(),
-        start = Offset(
-            (barrelStart.x + barrelEnd.x) / 2f,
-            (barrelStart.y + barrelEnd.y) / 2f,
-        ),
-        end = Offset(
-            barrelStart.x * 0.25f + barrelEnd.x * 0.75f,
-            barrelStart.y * 0.25f + barrelEnd.y * 0.75f,
-        ),
-        strokeWidth = (unit * 0.29f).coerceAtLeast(3.2f),
-        cap = StrokeCap.Butt,
+        color = Color.White.copy(alpha = 0.26f),
+        start = Offset(barrelStart.x - perpX * unit * 0.06f, barrelStart.y - perpY * unit * 0.06f),
+        end = Offset(barrelEnd.x - perpX * unit * 0.06f, barrelEnd.y - perpY * unit * 0.06f),
+        strokeWidth = (unit * 0.06f).coerceAtLeast(1f),
+        cap = StrokeCap.Round,
     )
+    val accentCol = dartSkin.barrelAccentHex.toComposeColor()
+    for (g in 1..3) {
+        val t = 0.25f + g * 0.18f
+        val gx = barrelStart.x + (barrelEnd.x - barrelStart.x) * t
+        val gy = barrelStart.y + (barrelEnd.y - barrelStart.y) * t
+        drawLine(
+            color = accentCol,
+            start = Offset(gx - perpX * unit * 0.14f, gy - perpY * unit * 0.14f),
+            end = Offset(gx + perpX * unit * 0.14f, gy + perpY * unit * 0.14f),
+            strokeWidth = (unit * 0.065f).coerceAtLeast(1.1f),
+        )
+    }
 
-    // Tige (shaft)
+    // Tige (shaft) avec bague dorée
     drawLine(
         color = dartSkin.shaftHex.toComposeColor(),
         start = barrelEnd,
@@ -791,8 +875,13 @@ private fun DrawScope.drawDart25D(
         strokeWidth = (unit * 0.14f).coerceAtLeast(2f),
         cap = StrokeCap.Round,
     )
+    drawCircle(
+        color = dartSkin.flightAccentHex.toComposeColor(),
+        radius = (unit * 0.09f).coerceAtLeast(1.4f),
+        center = barrelEnd,
+    )
 
-    // Ailettes (empennage *Beenness* vert émeraude & liseré or)
+    // Ailettes (empennage *Beenness* dégradé vert émeraude & liseré or)
     val flightPrimary = dartSkin.flightPrimaryHex.toComposeColor()
     val flightAccent = dartSkin.flightAccentHex.toComposeColor()
     val fTip = Offset(shaftEnd.x + dx * unit * 1.1f, shaftEnd.y + dy * unit * 1.1f)
@@ -808,13 +897,20 @@ private fun DrawScope.drawDart25D(
         lineTo(fMid.x - perpX * wingSpan, fMid.y - perpY * wingSpan)
         close()
     }
-    drawPath(path = wingPath, color = flightPrimary)
+    drawPath(
+        path = wingPath,
+        brush = Brush.linearGradient(
+            colors = listOf(flightPrimary.copy(alpha = 0.96f), flightPrimary, Color(0xFF0A2416)),
+            start = fMid + Offset(perpX * wingSpan, perpY * wingSpan),
+            end = fMid - Offset(perpX * wingSpan, perpY * wingSpan),
+        ),
+    )
     drawPath(path = wingPath, color = flightAccent, style = Stroke(width = (unit * 0.08f).coerceAtLeast(1.2f)))
     // Nervure dorée centrale
     drawLine(
         color = flightAccent,
         start = shaftEnd,
         end = fTip,
-        strokeWidth = (unit * 0.07f).coerceAtLeast(1f),
+        strokeWidth = (unit * 0.075f).coerceAtLeast(1.1f),
     )
 }

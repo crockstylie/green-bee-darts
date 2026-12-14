@@ -59,6 +59,8 @@ fun HomeScreen(
     onDeleteFavorite: (SavedRulesFavorite) -> Unit = {},
     onOpenStats: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenRules: () -> Unit = {},
+    onOpenInfo: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val ambience = LocalCosmeticLoadout.current.pubAmbience
@@ -73,7 +75,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             EmeraldPubBanner(
@@ -81,15 +83,15 @@ fun HomeScreen(
                 subtitle = stringResource(R.string.app_tagline),
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
 
             Image(
                 painter = painterResource(R.drawable.green_bee_emblem),
                 contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.size(196.dp),
+                modifier = Modifier.size(220.dp),
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
 
             // Carte Reprise automatique depuis Room
             if (latestInProgress != null) {
@@ -202,7 +204,7 @@ fun HomeScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            // Navigation secondaire : Stats & Réglages
+            // Navigation secondaire : Stats, Règles, Réglages & Infos
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,9 +221,27 @@ fun HomeScreen(
                 )
             }
 
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SlateActionButton(
+                    text = "📖 ${stringResource(R.string.home_nav_rules)}",
+                    onClick = onOpenRules,
+                    modifier = Modifier.weight(1f),
+                )
+                SlateActionButton(
+                    text = "ℹ ${stringResource(R.string.home_nav_info)}",
+                    onClick = onOpenInfo,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
             // Favoris Custom 1-tap avec duplication / édition / suppression (Bonus Lot 2)
             if (favorites.isNotEmpty()) {
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.home_favorites).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
@@ -268,6 +288,32 @@ fun HomeScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            } else {
+                // Carte sous-bock d'ambiance pour équilibrer l'écran sur les grands formats
+                Spacer(Modifier.height(16.dp))
+                ChalkboardFrame(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = 12.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("8+", style = MaterialTheme.typography.titleLarge, color = brassLight)
+                            Text(stringResource(R.string.home_stat_modes), style = MaterialTheme.typography.labelSmall, color = chalkMuted)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("100%", style = MaterialTheme.typography.titleLarge, color = brassLight)
+                            Text(stringResource(R.string.home_stat_offline), style = MaterialTheme.typography.labelSmall, color = chalkMuted)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("×2.5", style = MaterialTheme.typography.titleLarge, color = brassLight)
+                            Text(stringResource(R.string.home_stat_loupe), style = MaterialTheme.typography.labelSmall, color = chalkMuted)
                         }
                     }
                 }

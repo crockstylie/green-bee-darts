@@ -4,8 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.antoinehory.greenbeedarts.GreenBeeApplication
+import fr.antoinehory.greenbeedarts.data.audio.PubSoundEvent
 import fr.antoinehory.greenbeedarts.domain.ai.PubBotPolicy
 import fr.antoinehory.greenbeedarts.domain.board.DartSegment
+import fr.antoinehory.greenbeedarts.domain.board.RingType
 import fr.antoinehory.greenbeedarts.domain.model.BotPace
 import fr.antoinehory.greenbeedarts.domain.model.MatchState
 import fr.antoinehory.greenbeedarts.domain.model.MatchStatus
@@ -24,6 +26,8 @@ import fr.antoinehory.greenbeedarts.domain.rules.DartRulesConfig
 import fr.antoinehory.greenbeedarts.domain.rules.GameModeId
 import fr.antoinehory.greenbeedarts.domain.rules.VariantTargetSpec
 import fr.antoinehory.greenbeedarts.ui.components.FlyingDartState
+import fr.antoinehory.greenbeedarts.ui.components.PubMomentEvent
+import fr.antoinehory.greenbeedarts.ui.components.PubMomentKind
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +83,9 @@ data class GameUiState(
     val keepScreenOnVirtual: Boolean = false,
     val batteryEcoDimming: Boolean = true,
     val botPace: BotPace = BotPace.NORMAL,
+    val reduceAnimations: Boolean = false,
+    val preferredDouble: Int = 16,
+    val pubMoment: PubMomentEvent? = null,
     val lastScoredBanner: String? = null,
 )
 
@@ -87,6 +94,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as GreenBeeApplication
     private val gameRepository = app.gameRepository
     private val preferencesRepository = app.preferencesRepository
+    private val soundEngine = app.soundEngine
+    private val haptics = app.haptics
 
     private val ruleEngine = DartRuleEngine()
     private val ballisticsEngine = DartBallisticsEngine()
@@ -99,10 +108,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var activeThrowJob: Job? = null
     private var botTurnJob: Job? = null
     private var recordedStatsMatchId: String? = null
+    private var momentCounter: Long = 0L
 
     init {
         viewModelScope.launch {
             preferencesRepository.preferencesFlow.collect { prefs ->
+                soundEngine.enabled = prefs.soundEnabled
+                soundEngine.volume = prefs.soundVolume
+                soundEngine.hapticOnlyPubMode = prefs.hapticOnlyPubMode
+                haptics.enabled = prefs.hapticsEnabled
                 _uiState.update { state ->
                     state.copy(
                         sensorSensitivity = prefs.sensorSensitivity,
@@ -111,6 +125,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         keepScreenOnVirtual = prefs.keepScreenOnVirtual,
                         batteryEcoDimming = prefs.batteryEcoDimming,
                         botPace = prefs.botPace,
+                        reduceAnimations = prefs.reduceAnimations,
+                        preferredDouble = prefs.preferredDouble,
                     )
                 }
             }
@@ -250,6 +266,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             impactX = impactX,
             impactY = impactY,
         )
+        emitFeedbackAndMoment(segment, wasBounceOut = false, wasRobinHood = false, feedback = updated.lastFeedback)
         applyUpdatedMatchState(updated, banner = "${segment.label} • ${segment.points}")
     }
 
@@ -306,6 +323,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             existingDarts = current.plantedDarts,
         )
 
+        if (!fromBot) {
+            soundEngine.play(PubSoundEvent.BEENNESS_POUR, volumeScale = 0.65f)
+            haptics.trigger(PubSoundEvent.BEENNESS_POUR)
+        }
+
         _uiState.update {
             it.copy(
                 isAnimatingThrow = true,
@@ -315,19 +337,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         activeThrowJob = viewModelScope.launch {
-            for (fp in result.flightCurve) {
-                _uiState.update {
-                    it.copy(
-                        flyingDart = FlyingDartState(
-                            point = fp,
-                            angleOffsetRad = result.dartAngleOffsetRad,
-                        ),
-                    )
+            val animDelayMs = if (_uiState.value.reduceAnimations) 0L else 16L
+            if (animDelayMs > 0L) {
+                for (fp in result.flightCurve) {
+                    _uiState.update {
+                        it.copy(
+                            flyingDart = FlyingDartState(
+                                point = fp,
+                                angleOffsetRad = result.dartAngleOffsetRad,
+                            ),
+                        )
+                    }
+                    delay(animDelayMs)
                 }
-                delay(16L)
             }
 
-            if (result.isBounceOut && result.flightCurve.isNotEmpty()) {
+            if (result.isBounceOut && result.flightCurve.isNotEmpty() && !_uiState.value.reduceAnimations) {
                 val impactPoint = result.flightCurve.last()
                 for (step in 1..10) {
                     _uiState.update {
@@ -353,6 +378,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 impactX = result.finalX,
                 impactY = result.finalY,
                 angleOffsetRad = result.dartAngleOffsetRad,
+            )
+
+            emitFeedbackAndMoment(
+                segment = result.segment,
+                wasBounceOut = result.isBounceOut,
+                wasRobinHood = result.isRobinHood,
+                feedback = updatedMatch.lastFeedback,
             )
 
             val banner = when {
@@ -470,6 +502,48 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             outMode = match.rules.x01OutMode,
             dartsLeft = match.dartsLeftInVisit,
         )
+    }
+
+    fun clearPubMoment() {
+        _uiState.update { it.copy(pubMoment = null) }
+    }
+
+    private fun emitFeedbackAndMoment(
+        segment: DartSegment,
+        wasBounceOut: Boolean,
+        wasRobinHood: Boolean,
+        feedback: RuleFeedbackEvent?,
+    ) {
+        val sound = when {
+            wasRobinHood -> PubSoundEvent.ROBIN_HOOD
+            wasBounceOut -> PubSoundEvent.WIRE_BOUNCE
+            feedback is RuleFeedbackEvent.MatchWon || feedback is RuleFeedbackEvent.LegWon -> PubSoundEvent.CHECKOUT_FANFARE
+            feedback is RuleFeedbackEvent.OneEighty -> PubSoundEvent.SCORE_180
+            feedback is RuleFeedbackEvent.Shanghai -> PubSoundEvent.SHANGHAI_FANFARE
+            segment.ring == RingType.DOUBLE_BULL || segment.ring == RingType.BULL -> PubSoundEvent.BULL_HIT
+            else -> PubSoundEvent.SISAL_HIT
+        }
+        soundEngine.play(sound)
+        haptics.trigger(sound)
+
+        val moment: Pair<String, PubMomentKind>? = when {
+            wasRobinHood -> "ROBIN HOOD!" to PubMomentKind.ROBIN_HOOD
+            wasBounceOut -> "BOUNCE-OUT" to PubMomentKind.BOUNCE_OUT
+            feedback is RuleFeedbackEvent.MatchWon -> "CHECKOUT!" to PubMomentKind.CHECKOUT
+            feedback is RuleFeedbackEvent.LegWon -> "SLÁINTE!" to PubMomentKind.CHECKOUT
+            feedback is RuleFeedbackEvent.OneEighty -> "180!" to PubMomentKind.ONE_EIGHTY
+            feedback is RuleFeedbackEvent.Shanghai -> "SHANGHAI!" to PubMomentKind.SHANGHAI
+            segment.ring == RingType.DOUBLE_BULL -> "BULLSEYE!" to PubMomentKind.BULL
+            else -> null
+        }
+
+        if (moment != null) {
+            momentCounter += 1L
+            val nextId = momentCounter
+            _uiState.update {
+                it.copy(pubMoment = PubMomentEvent(id = nextId, label = moment.first, kind = moment.second))
+            }
+        }
     }
 
     private fun computeRecommendedTargets(match: MatchState): List<VariantTargetSpec> {

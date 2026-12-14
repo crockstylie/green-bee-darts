@@ -22,6 +22,8 @@ import fr.antoinehory.greenbeedarts.ui.game.GameRoute
 import fr.antoinehory.greenbeedarts.ui.game.GameViewModel
 import fr.antoinehory.greenbeedarts.ui.game.MatchLaunchConfig
 import fr.antoinehory.greenbeedarts.ui.home.HomeScreen
+import fr.antoinehory.greenbeedarts.ui.info.InfoScreen
+import fr.antoinehory.greenbeedarts.ui.rules.RulesScreen
 import fr.antoinehory.greenbeedarts.ui.settings.SettingsRoute
 import fr.antoinehory.greenbeedarts.ui.settings.SettingsViewModel
 import fr.antoinehory.greenbeedarts.ui.setup.SetupScreen
@@ -35,11 +37,14 @@ private object GreenBeeRoutes {
     const val GAME = "game"
     const val STATS = "stats"
     const val SETTINGS = "settings"
+    const val RULES = "rules"
+    const val INFO = "info"
 }
 
 /**
- * Navigation principale Lot 2 : HOME, SETUP (9 variantes + Custom + Favoris),
- * GAME (Virtuel + Compteur + Bots + Reprise Room), STATS et SETTINGS.
+ * Navigation principale Lot 3 : HOME, SETUP (9 variantes + Custom + Favoris),
+ * GAME (Virtuel + Compteur + Bots + Reprise Room + Moment Pub), STATS, SETTINGS,
+ * RULES (codex + calculateur multi-routes Checkout) et INFO (Développeur & Confidentialité).
  */
 @Composable
 fun GreenBeeNavHost(modifier: Modifier = Modifier) {
@@ -58,6 +63,7 @@ fun GreenBeeNavHost(modifier: Modifier = Modifier) {
     var pendingSessionType by remember { mutableStateOf(PlaySessionType.VIRTUAL_DARTS) }
     var editingFavorite by remember { mutableStateOf<SavedRulesFavorite?>(null) }
     var activeLaunchConfig by remember { mutableStateOf(MatchLaunchConfig()) }
+    var pendingRulesScore by remember { mutableStateOf<Int?>(null) }
 
     NavHost(
         navController = navController,
@@ -122,6 +128,11 @@ fun GreenBeeNavHost(modifier: Modifier = Modifier) {
                 },
                 onOpenStats = { navController.navigate(GreenBeeRoutes.STATS) },
                 onOpenSettings = { navController.navigate(GreenBeeRoutes.SETTINGS) },
+                onOpenRules = {
+                    pendingRulesScore = null
+                    navController.navigate(GreenBeeRoutes.RULES)
+                },
+                onOpenInfo = { navController.navigate(GreenBeeRoutes.INFO) },
             )
         }
 
@@ -160,6 +171,10 @@ fun GreenBeeNavHost(modifier: Modifier = Modifier) {
                 onBackHome = {
                     navController.popBackStack(GreenBeeRoutes.HOME, inclusive = false)
                 },
+                onOpenRules = { remainingScore ->
+                    pendingRulesScore = remainingScore
+                    navController.navigate(GreenBeeRoutes.RULES)
+                },
             )
         }
 
@@ -175,6 +190,28 @@ fun GreenBeeNavHost(modifier: Modifier = Modifier) {
             val settingsViewModel: SettingsViewModel = viewModel()
             SettingsRoute(
                 viewModel = settingsViewModel,
+                onBack = { navController.popBackStack() },
+                onOpenRules = {
+                    pendingRulesScore = null
+                    navController.navigate(GreenBeeRoutes.RULES)
+                },
+                onOpenInfo = { navController.navigate(GreenBeeRoutes.INFO) },
+            )
+        }
+
+        composable(GreenBeeRoutes.RULES) {
+            RulesScreen(
+                initialScore = pendingRulesScore,
+                defaultPreferredDouble = userPrefs.preferredDouble,
+                onPreferredDoubleChange = { doubleNum ->
+                    scope.launch { app.preferencesRepository.setPreferredDouble(doubleNum) }
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(GreenBeeRoutes.INFO) {
+            InfoScreen(
                 onBack = { navController.popBackStack() },
             )
         }
