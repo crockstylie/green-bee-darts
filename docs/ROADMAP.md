@@ -52,8 +52,15 @@ Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
 ---
 
 ## Lot 3 : Direction Artistique Pub *Beenness*, Audio PCM, Haptique, Optimisation Batterie, Règles, `InfoScreen` & i18n (5 Langues)
-- [ ] Finition visuelle Pub Irlandais *Beenness* (`GreenBeeTheme`) :
-  - Boiseries sombres AMOLED, textures ardoise/craie subtiles en Canvas, mousse animée de la pinte *Beenness*, badges laiton, transitions douces respectant l'option « Réduire les animations »
+- [ ] Finition visuelle Pub Irlandais *Beenness* (`GreenBeeTheme`, inspirée du mood board officiel) :
+  - **Typographie Pub OFL embarquée (`res/font/*.ttf`)** : *Cinzel* (enseignes, titres, numéros de cible) + *Barlow Condensed* (ardoises, scores, puces) — 100 % hors-ligne, léger
+  - **Matières procédurales en cache (`drawWithCache` / `ImageBitmap`)** : boiserie acajou/noyer texturée (grain de bois fin), ardoise craie subtilement poussiéreuse, grain sisal fin sur la cible, laiton brossé micro-strié (0 allocation par frame, OLED sombre)
+  - **Cabinet bois 2.5D & éclairage chaud** : cadre mouluré chanfreiné autour de la cible, ombre portée interne et cône lumineux chaud d’applique de pub
+  - **Ornements & finitions laiton/verre** : doubles liserés laiton biseautés avec coins/frises celtiques, vis fendues/rivets en relief sur la plaque *Beenness*, reflets spéculaires & mousse animée de la pinte *Beenness* (bulles uniquement pendant la traction), **bague laiton biseautée + reflet verre courbé** sur la loupe ×2.5, fléchettes 2.5D sculptées (moletage fût, ailettes dégradées, ombre de contact précise)
+  - **Marques Cricket craie iconiques** : progression `/` → `X` → `⊗` cerclé or laiton sur l’ardoise (tout en préservant les hauteurs figées)
+  - **Intégration des assets visuels externes (en cours de création)** : emblème abeille héroïque & visuels pub haute fidélité (`res/drawable-nodpi/` avec fallback vectoriel/Canvas), équilibre plein écran de `HomeScreen` sur grands écrans (suppression du vide inférieur ~34 % sur Pixel 10 Pro XL)
+  - **Finition `SetupScreen` & accessibilité** : localisation complète des puces affichant encore des enums bruts anglais (`EASY`, `PUB LEGEND`, `STRAIGHT IN`, `DOUBLE OUT`…), nettoyage des bounds d’accessibilité chevauchants des `VisitDartPips`
+  - Badges laiton et transitions douces respectant l’option « Réduire les animations »
 - [ ] Synthèse Audio PCM Kotlin pur (`data/audio/PubSoundEngine.kt`, `AudioTrack MODE_STATIC`) :
   - Impact sisal, rebond métallique sur fil, collision *Robin Hood*, mousse/verre *Beenness*, cloche de pub, fanfare 180 & Checkout + retours haptiques calibrés
 - [ ] Audit & optimisation Batterie (`keepScreenOn`) :

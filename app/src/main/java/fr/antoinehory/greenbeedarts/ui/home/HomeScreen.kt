@@ -72,22 +72,12 @@ fun HomeScreen(
 
             Spacer(Modifier.height(22.dp))
 
-            // Médaillon émaillé Abeille & Cible (fort contraste sur la boiserie)
-            Surface(
-                modifier = Modifier.size(168.dp),
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = ambience.emeraldBannerDarkHex.toComposeColor(),
-                border = BorderStroke(2.5.dp, brassLight),
-                shadowElevation = 8.dp,
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
-                    contentDescription = stringResource(R.string.app_name),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp),
-                )
-            }
+            // Écusson héraldique officiel Green Bee Darts (transparent haute définition, sans recadrage)
+            Image(
+                painter = painterResource(R.drawable.green_bee_emblem),
+                contentDescription = stringResource(R.string.app_name),
+                modifier = Modifier.size(236.dp),
+            )
 
             Spacer(Modifier.height(22.dp))
 

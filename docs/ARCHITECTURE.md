@@ -178,7 +178,12 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
 | `gradle/libs.versions.toml` | Catalogue des dépendances Version Catalog | Actif (Lot 1) |
 | `app/src/main/keepRules/rules.keep` | Règles R8/ProGuard AGP 9 (conservation `EdgeToEdge.enable`) | Actif (Lot 1) |
 | `app/src/main/AndroidManifest.xml` | Déclaration `GreenBeeApplication`, Splash Screen, capteurs optionnels, `adjustResize` | Actif (Lot 1) |
-| `app/src/main/res/drawable/ic_launcher_*.xml` | Icône adaptative XML médaillon Abeille verte & Cible | Actif (Lot 1) |
+| `app/src/main/res/drawable/ic_launcher_*.xml` | Fond émeraude adaptatif & silhouette monochrome XML | Actif (Lot 1) |
+| `app/src/main/res/drawable-nodpi/green_bee_emblem.png` | Écusson héraldique transparent `512×512` (Accueil & future fiche Infos) | Actif (Lot 1) |
+| `app/src/main/res/drawable-nodpi/ic_launcher_foreground_art.png` | Avant-plan icône adaptative & Splash Screen `432×432` (zone de sécurité `64 %`) | Actif (Lot 1) |
+| `app/src/main/res/mipmap-*/ic_launcher*.png` | Icônes legacy carrées & rondes générées depuis l’emblème officiel (`48..192 px`) | Actif (Lot 1) |
+| `docs/play_store_assets/play_store_icon_512x512.png` | Icône officielle Google Play Store `512×512` | Actif |
+| `docs/play_store_assets/play_store_feature_graphic_1024x500.png` | Bannière officielle Google Play Store `1024×500` (scène Pub & *Beenness*) | Actif |
 | `app/src/main/res/values/themes.xml` & `colors.xml` | Thème sombre OLED & Splash Screen Android 12+ | Actif (Lot 1) |
 | `app/src/main/res/values/strings.xml` & `values-fr/strings.xml` | Chaînes EN (défaut) et FR pour le Lot 1 | Actif (Lot 1) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/GreenBeeApplication.kt` | Point d'entrée applicatif (hook PGS v2 Lot 4) | Actif (Lot 1) |
