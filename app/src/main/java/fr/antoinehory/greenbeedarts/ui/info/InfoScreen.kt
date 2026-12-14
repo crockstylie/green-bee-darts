@@ -37,12 +37,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.antoinehory.greenbeedarts.R
 import fr.antoinehory.greenbeedarts.ui.components.BrassActionButton
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
 import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
+import fr.antoinehory.greenbeedarts.ui.components.SlateBackButton
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 
@@ -100,12 +102,14 @@ fun InfoScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SlateActionButton(text = "←", onClick = onBack)
+                SlateBackButton(onClick = onBack)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.info_title),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = brassLight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -161,7 +165,8 @@ fun InfoScreen(
             ChalkboardFrame(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     BrassActionButton(
-                        text = "⭐ ${stringResource(R.string.info_rate_app)}",
+                        text = stringResource(R.string.info_rate_app),
+                        leadingIconRes = R.drawable.ic_star,
                         onClick = { openMarketOrWeb(context, PLAY_STORE_APP_MARKET, PLAY_STORE_APP_WEB) },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -175,7 +180,8 @@ fun InfoScreen(
                             modifier = Modifier.weight(1f),
                         )
                         SlateActionButton(
-                            text = "☕ ${stringResource(R.string.info_support_paypal)}",
+                            text = stringResource(R.string.info_support_paypal),
+                            leadingIconRes = R.drawable.ic_support_pint,
                             onClick = { openUrl(context, DEV_PAYPAL) },
                             accent = emerald,
                             modifier = Modifier.weight(1f),

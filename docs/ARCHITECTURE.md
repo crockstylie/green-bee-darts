@@ -180,13 +180,19 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
 | `app/src/main/AndroidManifest.xml` | Déclaration `GreenBeeApplication`, Splash Screen, capteurs optionnels, `VIBRATE`, `localeConfig`, `adjustResize` | Actif (Lot 3) |
 | `app/src/main/res/drawable/ic_launcher_*.xml` | Fond émeraude adaptatif & silhouette monochrome XML | Actif (Lot 1) |
 | `app/src/main/res/drawable/ic_social_*.xml` | 6 icônes vectorielles réseaux sociaux (`web`, `github`, `x`, `linkedin`, `youtube`, `instagram`) | Actif (Lot 3) |
+| `app/src/main/res/drawable/ic_*.xml` | 12 icônes UI Material Rounded légères (`arrow_back`, `arrow_forward`, `undo`, `calibrate`, `eco_moon`, `play`, `stats`, `settings`, `rules_book`, `info`, `star`, `support_pint`) | Actif (Lot 3) |
 | `app/src/main/res/drawable-nodpi/green_bee_emblem.png` | Écusson héraldique transparent `512×512` (Accueil & fiche Infos) | Actif (Lot 1) |
 | `app/src/main/res/drawable-nodpi/ic_launcher_foreground_art.png` | Avant-plan icône adaptative & Splash Screen `432×432` (zone de sécurité `64 %`) | Actif (Lot 1) |
+| `app/src/main/res/drawable-nodpi/achievement_01..25_*.webp` | 25 médaillons WebP `256×256` (~18 Ko chacun) prêts pour `StatsScreen` & `AchievementToastBanner` | Prêt (Lot 4) |
 | `app/src/main/res/mipmap-*/ic_launcher*.png` | Icônes legacy carrées & rondes générées depuis l’emblème officiel (`48..192 px`) | Actif (Lot 1) |
 | `app/src/main/res/font/*.ttf` | Polices OFL embarquées (`cinzel_variable.ttf`, `barlow_condensed_{regular,semibold,bold}.ttf`) | Actif (Lot 3) |
 | `app/src/main/res/xml/locales_config.xml` | Configuration officielle Per-App Language (`en`, `fr`, `de`, `es`, `pt`) | Actif (Lot 3) |
+| `app/src/main/res/values/games-ids.xml` | IDs Google Play Jeux v2 blindés (`translatable="false"`, `pgs_app_id`, placeholders `CgkI_*` — ADR-011) | Prêt (Lot 4) |
 | `docs/play_store_assets/play_store_icon_512x512.png` | Icône officielle Google Play Store `512×512` | Actif |
 | `docs/play_store_assets/play_store_feature_graphic_1024x500.png` | Bannière officielle Google Play Store `1024×500` (scène Pub & *Beenness*) | Actif |
+| `docs/play_store_assets/achievements_icons/*.png` | 25 icônes succès haute définition `512×512` | Prêt (Lot 4/6) |
+| `docs/play_store_assets/play_console_zips/*.zip` | 6 archives Play Console prêtes à l'import (`ONLY_EN`, `ONLY_FR`, `EN_plus_FR`, `FR_plus_EN`, `default_EN_5langs`, `default_FR_5langs`) | Prêt (Lot 4/6) |
+| `docs/play_store_assets/csv_default_EN_5langs/*.csv` | 3 CSV officiels sans en-tête/virgule + `preview_contact_sheet_5x5.png` & `README_IMPORT_PLAY_CONSOLE.md` | Prêt (Lot 4/6) |
 | `app/src/main/res/values/themes.xml` & `colors.xml` | Thème sombre OLED & Splash Screen Android 12+ | Actif (Lot 1) |
 | `app/src/main/res/values*/strings.xml` | Traductions complètes 5 langues (`values/` EN, `values-fr/`, `values-de/`, `values-es/`, `values-pt/`) | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/GreenBeeApplication.kt` | Singletons paresseux Room, DataStore, `GameRepository`, `PubSoundEngine` & `PubHaptics` | Actif (Lot 3) |

@@ -41,7 +41,7 @@ import fr.antoinehory.greenbeedarts.ui.common.localizedLabel
 import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.PubSelectChip
 import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
-import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
+import fr.antoinehory.greenbeedarts.ui.components.SlateBackButton
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 
@@ -111,7 +111,7 @@ fun RulesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SlateActionButton(text = "←", onClick = onBack)
+                SlateBackButton(onClick = onBack)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.rules_title),
@@ -129,10 +129,9 @@ fun RulesScreen(
                         color = brassLight,
                     )
 
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OutlinedTextField(
                             value = scoreText,
@@ -148,13 +147,13 @@ fun RulesScreen(
                                 focusedLabelColor = brassLight,
                                 unfocusedLabelColor = chalkMuted,
                             ),
-                            modifier = Modifier.width(136.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         )
 
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             listOf(170, 121, 92, 64, 40).forEach { preset ->
                                 PubSelectChip(

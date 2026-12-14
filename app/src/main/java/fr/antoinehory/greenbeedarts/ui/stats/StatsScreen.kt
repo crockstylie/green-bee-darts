@@ -50,6 +50,7 @@ import fr.antoinehory.greenbeedarts.ui.components.ChalkboardFrame
 import fr.antoinehory.greenbeedarts.ui.components.PubSelectChip
 import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
 import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
+import fr.antoinehory.greenbeedarts.ui.components.SlateBackButton
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
 import java.util.Locale
@@ -143,7 +144,7 @@ fun StatsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SlateActionButton(text = "←", onClick = onBack)
+                    SlateBackButton(onClick = onBack)
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = stringResource(R.string.stats_title),

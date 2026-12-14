@@ -76,17 +76,25 @@ Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
 ---
 
 ## Lot 4 : Intégration Google Play Jeux v2 Complète (25 Succès, 6 Classements, 8 Événements, Snapshots Cloud)
+- [x] Import du pack d'assets officiel des 25 succès :
+  - `app/src/main/res/drawable-nodpi/achievement_01..25_*.webp` (25 médaillons `256×256`, ~18 Ko chacun pour `StatsScreen` & `AchievementToastBanner`)
+  - `app/src/main/res/values/games-ids.xml` blindé (`translatable="false"`, `pgs_app_id`, placeholders `CgkI_*` pour 25 succès, 6 classements, 8 événements)
+  - `docs/play_store_assets/achievements_icons/*.png` (`512×512`), `csv_default_EN_5langs/*.csv`, 6 archives `play_console_zips/*.zip`, `preview_contact_sheet_5x5.png` & `README_IMPORT_PLAY_CONSOLE.md`
 - [ ] Ajout de `com.google.android.gms:play-services-games-v2` et initialisation `PlayGamesSdk.initialize()` dans `GreenBeeApplication`
-- [ ] Configuration blindée `res/values/games-ids.xml` (`translatable="false"`, `pgs_app_id`, fallback Kotlin) + création de `AchievementEntity` / `AchievementDao`
+- [ ] Création de `AchievementEntity` / `AchievementDao` (Room + flag `syncedWithPlayGames` pour file d'attente hors-ligne) + fallback Kotlin sécurisé des IDs (`ADR-011`)
 - [ ] Implémentation du catalogue des **25 Succès (1 000 XP)** dans `domain/achievement/` :
   - Standards, Incrémentiels et Secrets, garde stricte joueur humain + `EligibilityScope` (`VIRTUAL_ONLY`, `SCORER_ONLY`, `ANY_MODE`)
   - Compteurs à vie infinis (`lifetimeCount`) + rangs de maîtrise locaux (*Cuivre → Laiton → Argent → Or → Beenness Reserve*)
-  - Bannière toast style sous-bock `AchievementToastBanner` en partie
+  - **Toast sous-bock `AchievementToastBanner`** (hors zone de tir, son de cloche / haptique calibrée, respect de `reduceAnimations` et du Mode Pub silencieux)
+- [ ] **Onglet dédié « Succès » (25 badges WebP)** dans `StatsScreen` :
+  - Filtres `Tous / Débloqués / Secrets / En cours`, barre de progression incrémentielle (`1 000 fléchettes`, `10 parties Compteur`, `5 variantes`), badge *Mode Virtuel uniquement* et `lifetimeCount` infini même hors-ligne
 - [ ] Implémentation des **6 Classements (`LeaderboardsClient`)** et **8 Événements (`EventsClient`)** (soumission asynchrone filtrée mode virtuel humain)
+- [ ] **Mode « Hors-ligne gracieux » & file d'attente de sync** : persistance Room immédiate et rejouement automatique de `syncedWithPlayGames = false` à la reconnexion Play Jeux
 - [ ] Implémentation de la **Sauvegarde Cloud (`SnapshotsClient`)** :
   - Sérialisation compacte `CloudSavePayload` (stats, 25 succès, favoris de règles, futur `unlockedCosmeticIds`)
   - Résolution de conflit déterministe `CloudSaveMerger` (max sur records/compteurs, union horodatée sur favoris)
-  - Bouton de synchronisation manuelle + bloc diagnostic PGS v2 dans `StatsScreen` / `SettingsScreen` + accès directs UI natives Play Jeux (Succès & Classements)
+  - **Bloc diagnostic PGS v2** (`Connecté en tant que …` / `Hors ligne — Mode local`), bouton manuel **Synchroniser Cloud** + accès directs UI natives Play Jeux (Succès & Classements) avec repli propre si les vrais IDs ne sont pas encore injectés
+- [ ] **Micro-polish accessibilité & reprise** : localiser le titre du bandeau de reprise sur `HomeScreen` (ex. `501 Double Out` au lieu de `501 DOUBLE OUT`) et fusionner les libellés TalkBack des `Switch` dans `SettingsScreen` (suppression des nœuds `NAF`)
 - [ ] Tests unitaires JVM sur `AchievementEvaluator` (dont anti-triche Mode Compteur & Bots) et `CloudSaveMerger`
 
 ---

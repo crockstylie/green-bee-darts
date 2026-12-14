@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -404,12 +407,11 @@ fun GameScreen(
                     border = BorderStroke(1.dp, brassDark.copy(alpha = 0.85f)),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "‹",
-                            color = brassLight,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            lineHeight = 22.sp,
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.game_back),
+                            tint = brassLight,
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                 }
@@ -464,7 +466,12 @@ fun GameScreen(
                             border = BorderStroke(1.dp, brassDark.copy(alpha = 0.85f)),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(text = "☾", color = brassLight, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_eco_moon),
+                                    contentDescription = stringResource(R.string.game_eco_dimmed),
+                                    tint = brassLight,
+                                    modifier = Modifier.size(17.dp),
+                                )
                             }
                         }
                     } else if (uiState.sensorAvailable) {
@@ -573,13 +580,15 @@ fun GameScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SlateActionButton(
-                        text = "↩ ${stringResource(R.string.game_undo)}",
+                        text = stringResource(R.string.game_undo),
+                        leadingIconRes = R.drawable.ic_undo,
                         onClick = onUndo,
                         enabled = uiState.canUndo,
                         modifier = Modifier.weight(1f),
                     )
                     BrassActionButton(
-                        text = "${stringResource(R.string.game_next_visit)} →",
+                        text = stringResource(R.string.game_next_visit),
+                        trailingIconRes = R.drawable.ic_arrow_forward,
                         onClick = onAdvanceVisit,
                         enabled = match.status == MatchStatus.IN_PROGRESS && match.currentVisitThrows.isNotEmpty(),
                         modifier = Modifier.weight(1.25f),
@@ -639,13 +648,15 @@ fun GameScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 SlateActionButton(
-                                    text = "↩ ${stringResource(R.string.game_undo)}",
+                                    text = stringResource(R.string.game_undo),
+                                    leadingIconRes = R.drawable.ic_undo,
                                     onClick = onUndo,
                                     enabled = uiState.canUndo,
                                     modifier = Modifier.weight(0.9f),
                                 )
                                 BrassActionButton(
-                                    text = "${stringResource(R.string.game_next_visit)} →",
+                                    text = stringResource(R.string.game_next_visit),
+                                    trailingIconRes = R.drawable.ic_arrow_forward,
                                     onClick = onAdvanceVisit,
                                     modifier = Modifier.weight(1.4f),
                                 )
@@ -710,7 +721,8 @@ fun GameScreen(
                             )
                         } else {
                             BrassActionButton(
-                                text = "${stringResource(R.string.game_next_visit)} →",
+                                text = stringResource(R.string.game_next_visit),
+                                trailingIconRes = R.drawable.ic_arrow_forward,
                                 onClick = onStartNextLeg,
                                 modifier = Modifier.fillMaxWidth(),
                             )

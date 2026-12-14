@@ -1,0 +1,25 @@
+First Pour,Complete your very first match at the Green Bee Pub.,FALSE,,REVEALED,25,1
+On the Oche,Score at least 60 points in a single visit in virtual mode.,FALSE,,REVEALED,25,2
+Ton Up!,Score 100 points or more in a single X01 visit.,FALSE,,REVEALED,25,3
+Ton-40,Score 140 points or more in a single X01 visit.,FALSE,,REVEALED,50,4
+ONE HUNDRED AND EIGHTY!,Hit three Triple 20s in the same visit for 180 points.,FALSE,,REVEALED,75,5
+Bee Sting Bull,Land a dart straight into the Double Bull for 50 points.,FALSE,,REVEALED,25,6
+Hat Trick,Land three Bulls (25 or 50) in the same visit.,FALSE,,REVEALED,50,7
+Ton+ Checkout,Win an X01 leg with a checkout of 100 points or more.,FALSE,,REVEALED,50,8
+The Big Fish,Pull off the perfect 170 checkout (T20 - T20 - Double Bull).,FALSE,,HIDDEN,50,9
+Nine-Darter Legend,Win a 501 Double Out leg in exactly 9 darts.,FALSE,,HIDDEN,100,10
+Robin Hood,Strike a dart already stuck in the board with collisions enabled.,FALSE,,HIDDEN,25,11
+Curse of the Wire,Suffer a metallic wire bounce-out with realistic physics enabled.,FALSE,,REVEALED,25,12
+Cricket Master,Win a full match of Cricket.,FALSE,,REVEALED,25,13
+White Horse,Hit three different unclosed triples in a single Cricket visit.,FALSE,,REVEALED,50,14
+Around the Pub,Complete a full match of Around the Clock.,FALSE,,REVEALED,25,15
+Shanghai Express,Score a Shanghai (Single + Double + Triple of the active number).,FALSE,,REVEALED,50,16
+Pub Killer,Win a match of Killer.,FALSE,,REVEALED,25,17
+Unscathed Halve-It,Finish a Halve-It match without ever having your score halved.,FALSE,,REVEALED,50,18
+Bob's 27 Survivor,Finish a complete Bob's 27 match with a positive score.,FALSE,,REVEALED,50,19
+Chalk Keeper,Score 10 full matches using the real-board Scorer mode.,TRUE,10,REVEALED,25,20
+Beenness Legend,Defeat an AI bot on Pub Legend difficulty.,FALSE,,REVEALED,50,21
+Steady Hand,Win a match on Hard or Pub Legend difficulty using motion sensors.,FALSE,,REVEALED,50,22
+Pub Regular,Throw 1000 darts in virtual mode.,TRUE,1000,REVEALED,25,23
+A Round for Friends,Complete a Pass & Play or Nearby multiplayer match.,FALSE,,REVEALED,25,24
+Rule Connoisseur,Win at least one match across 5 different game variants.,TRUE,5,REVEALED,25,25

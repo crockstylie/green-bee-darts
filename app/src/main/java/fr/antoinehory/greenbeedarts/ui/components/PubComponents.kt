@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,10 +39,13 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import fr.antoinehory.greenbeedarts.R
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.PubTextures
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
@@ -284,12 +288,15 @@ fun BrassActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     compact: Boolean = false,
+    leadingIconRes: Int? = null,
+    trailingIconRes: Int? = null,
 ) {
     val ambience = LocalCosmeticLoadout.current.pubAmbience
     val brassLight = ambience.brassLightHex.toComposeColor()
     val brassMid = ambience.brassMidHex.toComposeColor()
     val brassDark = ambience.brassDarkHex.toComposeColor()
     val textDark = ambience.woodPanelDarkHex.toComposeColor()
+    val iconSize = if (compact) 15.dp else 18.dp
 
     Button(
         onClick = onClick,
@@ -310,6 +317,14 @@ fun BrassActionButton(
         },
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 1.dp),
     ) {
+        if (leadingIconRes != null) {
+            Icon(
+                painter = painterResource(leadingIconRes),
+                contentDescription = null,
+                modifier = Modifier.size(iconSize),
+            )
+            Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
+        }
         Text(
             text = text,
             style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
@@ -317,11 +332,53 @@ fun BrassActionButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (trailingIconRes != null) {
+            Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
+            Icon(
+                painter = painterResource(trailingIconRes),
+                contentDescription = null,
+                modifier = Modifier.size(iconSize),
+            )
+        }
     }
 }
 
 /**
- * Bouton ardoise sombre à liseré laiton (utilisé pour MISS / BULL / DBULL / UNDO).
+ * Bouton retour ardoise à liseré laiton avec flèche vectorielle Material Rounded centrée.
+ */
+@Composable
+fun SlateBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = stringResource(R.string.game_back),
+) {
+    val ambience = LocalCosmeticLoadout.current.pubAmbience
+    val bg = ambience.chalkboardBgHex.toComposeColor()
+    val border = ambience.brassMidHex.toComposeColor()
+    val iconTint = ambience.brassLightHex.toComposeColor()
+
+    Surface(
+        modifier = modifier
+            .size(46.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
+        border = BorderStroke(1.4.dp, border),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_back),
+                contentDescription = contentDescription,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Bouton ardoise sombre à liseré laiton (utilisé pour MISS / BULL / DBULL / UNDO / navigation).
  */
 @Composable
 fun SlateActionButton(
@@ -330,11 +387,20 @@ fun SlateActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     accent: Color? = null,
+    leadingIconRes: Int? = null,
+    trailingIconRes: Int? = null,
+    iconTint: Color? = null,
 ) {
     val ambience = LocalCosmeticLoadout.current.pubAmbience
     val bg = ambience.chalkboardBgHex.toComposeColor()
     val border = accent ?: ambience.brassMidHex.toComposeColor()
     val fg = ambience.chalkTextHex.toComposeColor()
+    val resolvedFg = if (enabled) fg else fg.copy(alpha = 0.4f)
+    val resolvedIconTint = when {
+        !enabled -> fg.copy(alpha = 0.4f)
+        iconTint != null -> iconTint
+        else -> ambience.brassLightHex.toComposeColor()
+    }
 
     Surface(
         modifier = modifier
@@ -350,13 +416,31 @@ fun SlateActionButton(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leadingIconRes != null) {
+                Icon(
+                    painter = painterResource(leadingIconRes),
+                    contentDescription = null,
+                    tint = resolvedIconTint,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+            }
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) fg else fg.copy(alpha = 0.4f),
+                color = resolvedFg,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (trailingIconRes != null) {
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    painter = painterResource(trailingIconRes),
+                    contentDescription = null,
+                    tint = resolvedIconTint,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

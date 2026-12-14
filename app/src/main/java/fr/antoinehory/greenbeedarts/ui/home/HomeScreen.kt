@@ -39,6 +39,7 @@ import fr.antoinehory.greenbeedarts.ui.components.PubWoodBackground
 import fr.antoinehory.greenbeedarts.ui.components.SlateActionButton
 import fr.antoinehory.greenbeedarts.ui.theme.LocalCosmeticLoadout
 import fr.antoinehory.greenbeedarts.ui.theme.toComposeColor
+import androidx.compose.material3.Icon
 
 /**
  * Écran d'accueil Pub Irlandais Green Bee Darts (Lot 2 : reprise auto, favoris 1-tap,
@@ -108,13 +109,24 @@ fun HomeScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(
-                            text = "▶ ${stringResource(R.string.home_resume_match)} • ${latestInProgress.title}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = brassLight,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_play),
+                                contentDescription = null,
+                                tint = brassLight,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = "${stringResource(R.string.home_resume_match)} • ${latestInProgress.title}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = brassLight,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
                         Text(
                             text = latestInProgress.scoresPreview,
                             style = MaterialTheme.typography.bodySmall,
@@ -210,12 +222,14 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SlateActionButton(
-                    text = "📊 ${stringResource(R.string.home_nav_stats)}",
+                    text = stringResource(R.string.home_nav_stats),
+                    leadingIconRes = R.drawable.ic_stats,
                     onClick = onOpenStats,
                     modifier = Modifier.weight(1f),
                 )
                 SlateActionButton(
-                    text = "⚙ ${stringResource(R.string.home_nav_settings)}",
+                    text = stringResource(R.string.home_nav_settings),
+                    leadingIconRes = R.drawable.ic_settings,
                     onClick = onOpenSettings,
                     modifier = Modifier.weight(1f),
                 )
@@ -228,12 +242,14 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SlateActionButton(
-                    text = "📖 ${stringResource(R.string.home_nav_rules)}",
+                    text = stringResource(R.string.home_nav_rules),
+                    leadingIconRes = R.drawable.ic_rules_book,
                     onClick = onOpenRules,
                     modifier = Modifier.weight(1f),
                 )
                 SlateActionButton(
-                    text = "ℹ ${stringResource(R.string.home_nav_info)}",
+                    text = stringResource(R.string.home_nav_info),
+                    leadingIconRes = R.drawable.ic_info,
                     onClick = onOpenInfo,
                     modifier = Modifier.weight(1f),
                 )

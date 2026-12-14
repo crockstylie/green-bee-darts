@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -300,7 +303,8 @@ fun BeennessPowerSlider(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 PlatePillButton(
-                    text = "◎ ${stringResource(R.string.game_calibrate)}",
+                    text = stringResource(R.string.game_calibrate),
+                    iconRes = R.drawable.ic_calibrate,
                     onClick = onCalibrate,
                     enabled = true,
                     woodDark = woodDark,
@@ -308,7 +312,8 @@ fun BeennessPowerSlider(
                     foamColor = foamColor,
                 )
                 PlatePillButton(
-                    text = "↩ ${stringResource(R.string.game_undo)}",
+                    text = stringResource(R.string.game_undo),
+                    iconRes = R.drawable.ic_undo,
                     onClick = onUndo,
                     enabled = canUndo,
                     woodDark = woodDark,
@@ -339,12 +344,14 @@ fun BeennessPowerSlider(
 @Composable
 private fun PlatePillButton(
     text: String,
+    iconRes: Int? = null,
     onClick: () -> Unit,
     enabled: Boolean,
     woodDark: Color,
     brassLight: Color,
     foamColor: Color,
 ) {
+    val contentColor = if (enabled) foamColor else foamColor.copy(alpha = 0.4f)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -358,12 +365,25 @@ private fun PlatePillButton(
             color = if (enabled) brassLight.copy(alpha = 0.9f) else brassLight.copy(alpha = 0.28f),
         ),
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (iconRes != null) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = if (enabled) brassLight else brassLight.copy(alpha = 0.35f),
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+            }
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = if (enabled) foamColor else foamColor.copy(alpha = 0.4f),
+                color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

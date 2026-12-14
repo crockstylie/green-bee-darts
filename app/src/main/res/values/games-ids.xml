@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Google Play Games Services v2 — Identifiants Green Bee Darts
+    IMPORTANT (ADR-011) :
+    - Conserver ce fichier EXCLUSIVEMENT dans res/values/ (jamais dans values-fr/en/de/es/pt/).
+    - Chaque entrée porte translatable="false" pour empêcher les splits Play Store d'écraser les IDs.
+    - Remplacer les placeholders après import ZIP dans Play Console > Services de jeux Play > Obtenir les ressources.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- App ID (Project ID numérique Play Console) — référencé par AndroidManifest.xml -->
+    <string name="pgs_app_id" translatable="false">000000000000</string>
+    <string name="game_services_project_id" translatable="false">000000000000</string>
+
+    <!-- 25 Succès Google Play Jeux (1 000 XP exacts) -->
+    <string name="achievement_first_pour" translatable="false">CgkI_placeholder_01</string>
+    <string name="achievement_on_the_oche" translatable="false">CgkI_placeholder_02</string>
+    <string name="achievement_ton_up" translatable="false">CgkI_placeholder_03</string>
+    <string name="achievement_ton_forty" translatable="false">CgkI_placeholder_04</string>
+    <string name="achievement_maximum_180" translatable="false">CgkI_placeholder_05</string>
+    <string name="achievement_bullseye_bee" translatable="false">CgkI_placeholder_06</string>
+    <string name="achievement_hat_trick_bull" translatable="false">CgkI_placeholder_07</string>
+    <string name="achievement_ton_checkout" translatable="false">CgkI_placeholder_08</string>
+    <string name="achievement_big_fish_170" translatable="false">CgkI_placeholder_09</string>
+    <string name="achievement_nine_darter" translatable="false">CgkI_placeholder_10</string>
+    <string name="achievement_robin_hood" translatable="false">CgkI_placeholder_11</string>
+    <string name="achievement_wire_curse" translatable="false">CgkI_placeholder_12</string>
+    <string name="achievement_cricket_master" translatable="false">CgkI_placeholder_13</string>
+    <string name="achievement_white_horse" translatable="false">CgkI_placeholder_14</string>
+    <string name="achievement_around_the_pub" translatable="false">CgkI_placeholder_15</string>
+    <string name="achievement_shanghai_express" translatable="false">CgkI_placeholder_16</string>
+    <string name="achievement_pub_killer" translatable="false">CgkI_placeholder_17</string>
+    <string name="achievement_halve_it_unscathed" translatable="false">CgkI_placeholder_18</string>
+    <string name="achievement_bobs_27_survivor" translatable="false">CgkI_placeholder_19</string>
+    <string name="achievement_chalk_keeper" translatable="false">CgkI_placeholder_20</string>
+    <string name="achievement_beenness_legend" translatable="false">CgkI_placeholder_21</string>
+    <string name="achievement_steady_hand" translatable="false">CgkI_placeholder_22</string>
+    <string name="achievement_pub_regular" translatable="false">CgkI_placeholder_23</string>
+    <string name="achievement_friendly_pint" translatable="false">CgkI_placeholder_24</string>
+    <string name="achievement_variant_explorer" translatable="false">CgkI_placeholder_25</string>
+
+    <!-- 6 Classements Google Play Jeux (VIRTUAL_ONLY) -->
+    <string name="leaderboard_high_score" translatable="false">CgkI_placeholder_lb_01</string>
+    <string name="leaderboard_best_3da" translatable="false">CgkI_placeholder_lb_02</string>
+    <string name="leaderboard_fastest_501" translatable="false">CgkI_placeholder_lb_03</string>
+    <string name="leaderboard_total_180s" translatable="false">CgkI_placeholder_lb_04</string>
+    <string name="leaderboard_bobs_27" translatable="false">CgkI_placeholder_lb_05</string>
+    <string name="leaderboard_legend_wins" translatable="false">CgkI_placeholder_lb_06</string>
+
+    <!-- 8 Événements Google Play Jeux -->
+    <string name="event_darts_thrown" translatable="false">CgkI_placeholder_ev_01</string>
+    <string name="event_matches_completed" translatable="false">CgkI_placeholder_ev_02</string>
+    <string name="event_180_scored" translatable="false">CgkI_placeholder_ev_03</string>
+    <string name="event_bullseyes_hit" translatable="false">CgkI_placeholder_ev_04</string>
+    <string name="event_checkouts_completed" translatable="false">CgkI_placeholder_ev_05</string>
+    <string name="event_bounce_outs" translatable="false">CgkI_placeholder_ev_06</string>
+    <string name="event_scorer_matches" translatable="false">CgkI_placeholder_ev_07</string>
+    <string name="event_multiplayer_matches" translatable="false">CgkI_placeholder_ev_08</string>
+</resources>
