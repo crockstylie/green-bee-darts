@@ -50,6 +50,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.antoinehory.greenbeedarts.R
+import fr.antoinehory.greenbeedarts.data.multiplayer.PubReactionKind
 import fr.antoinehory.greenbeedarts.data.sensors.AimSensorController
 import fr.antoinehory.greenbeedarts.domain.board.DartSegment
 import fr.antoinehory.greenbeedarts.domain.model.MatchStatus
@@ -111,11 +112,14 @@ fun GameRoute(
 
     val match = uiState.match
     val isScorerMode = match?.sessionType == PlaySessionType.REAL_BOARD_SCORER
-    val shouldKeepScreenOn = if (isScorerMode) uiState.keepScreenOnScorer else uiState.keepScreenOnVirtual
+    val shouldKeepScreenOn = uiState.isSpectatorScoreboard ||
+        if (isScorerMode) uiState.keepScreenOnScorer else uiState.keepScreenOnVirtual
     val isBotTurn = match?.currentPlayer?.type == PlayerType.BOT || uiState.isBotThrowing
+    val isMyMultiplayerTurn = !uiState.isMultiplayer || (!uiState.isSpectatorScoreboard && uiState.canControlMultiplayerInput)
     val isActivelyAimingVirtual = match != null &&
         match.sessionType == PlaySessionType.VIRTUAL_DARTS &&
         !isBotTurn &&
+        isMyMultiplayerTurn &&
         !uiState.touchOnlyAim &&
         sensorController.isSensorAvailable &&
         !uiState.isAnimatingThrow &&
@@ -256,7 +260,14 @@ fun GameRoute(
                 val activeScore = uiState.match?.currentPlayer?.score
                 onOpenRules(activeScore)
             },
-            onBackHome = onBackHome,
+            onSendReaction = viewModel::sendReaction,
+            onPassChalk = viewModel::passChalk,
+            onSkipDisconnectedTurn = viewModel::skipDisconnectedTurn,
+            onContinueLocally = viewModel::continueLocallyFromMultiplayer,
+            onBackHome = {
+                viewModel.leaveMultiplayerIfActive()
+                onBackHome()
+            },
         )
     }
 }
@@ -284,6 +295,10 @@ fun GameScreen(
     onToggleManualDim: () -> Unit = {},
     onWakeFromDim: () -> Unit = {},
     onOpenRules: () -> Unit = {},
+    onSendReaction: (PubReactionKind) -> Unit = {},
+    onPassChalk: (String) -> Unit = {},
+    onSkipDisconnectedTurn: () -> Unit = {},
+    onContinueLocally: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val match = uiState.match ?: return
@@ -299,8 +314,11 @@ fun GameScreen(
     val isScorerMode = match.sessionType == PlaySessionType.REAL_BOARD_SCORER
     val isBust = match.lastFeedback is RuleFeedbackEvent.Bust
     val visitComplete = match.currentVisitThrows.size >= 3 || isBust
+    val canInputNow = !uiState.isSpectatorScoreboard && (!uiState.isMultiplayer || uiState.canControlMultiplayerInput)
+    var showPassChalkPicker by remember { mutableStateOf(false) }
 
     val swayActive = !isScorerMode &&
+        canInputNow &&
         !uiState.isAnimatingThrow &&
         !visitComplete &&
         match.status == MatchStatus.IN_PROGRESS
@@ -331,6 +349,7 @@ fun GameScreen(
     val effectiveAimX = (if (uiState.touchOnlyAim) uiState.touchAimX else sensorAimX) + swayX
     val effectiveAimY = (if (uiState.touchOnlyAim) uiState.touchAimY else sensorAimY) + swayY
     val showReticle = !isScorerMode &&
+        canInputNow &&
         !visitComplete &&
         match.status == MatchStatus.IN_PROGRESS &&
         match.rules.difficulty != DifficultyLevel.PUB_LEGEND
@@ -521,6 +540,104 @@ fun GameScreen(
                 }
             }
 
+            // Bandeau compact multijoueur (résilience micro-déconnexion + 3 réactions sous-bock)
+            if (uiState.isMultiplayer) {
+                if (uiState.isHostDisconnected) {
+                    ChalkboardFrame(modifier = Modifier.fillMaxWidth(), contentPadding = 10.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.mp_reconnecting_table),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = brassLight,
+                                modifier = Modifier.weight(1f),
+                            )
+                            SlateActionButton(
+                                text = stringResource(R.string.mp_continue_locally),
+                                onClick = onContinueLocally,
+                            )
+                        }
+                    }
+                } else if (uiState.isMultiplayerHost && uiState.canSkipDisconnectedTurn) {
+                    ChalkboardFrame(modifier = Modifier.fillMaxWidth(), contentPadding = 10.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(
+                                    R.string.mp_peer_disconnected_banner,
+                                    uiState.disconnectedPlayerName ?: match.currentPlayer.name,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = brassLight,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (uiState.isCurrentPlayerDisconnected) {
+                                    SlateActionButton(
+                                        text = stringResource(R.string.mp_skip_turn),
+                                        onClick = onSkipDisconnectedTurn,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                BrassActionButton(
+                                    text = stringResource(R.string.mp_continue_pass_play),
+                                    onClick = onContinueLocally,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Barre discrète de table + 3 réactions conviviales
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = buildString {
+                            append(uiState.multiplayerTableLabel ?: stringResource(R.string.lobby_title))
+                            if (uiState.isSpectatorScoreboard) {
+                                append(" • ")
+                                append(stringResource(R.string.lobby_badge_scoreboard))
+                            } else if (isScorerMode && uiState.hasChalk) {
+                                append(" • ")
+                                append(stringResource(R.string.mp_chalk_yours))
+                            }
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = brassLight.copy(alpha = 0.85f),
+                        maxLines = 1,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            PubReactionKind.SLAINTE to "🍺",
+                            PubReactionKind.NICE to "🎯",
+                            PubReactionKind.ONE_EIGHTY to "🔥",
+                        ).forEach { (kind, glyph) ->
+                            Surface(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable { onSendReaction(kind) },
+                                shape = RoundedCornerShape(999.dp),
+                                color = chalkBg.copy(alpha = 0.82f),
+                                border = BorderStroke(1.dp, brassDark.copy(alpha = 0.8f)),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(text = glyph, fontSize = 14.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (isScorerMode) {
                 // === MODE COMPTEUR (Screen 2) : Ardoise fixe, Cible ancrée + Loupe, Barre 2 rangées ===
                 ChalkboardScoreHeader(
@@ -538,13 +655,17 @@ fun GameScreen(
                         plantedDarts = uiState.plantedDarts,
                         checkoutHintSegment = checkoutHintSeg,
                         recommendedTargets = activeTargetHalo,
-                        isScorerInteractive = !visitComplete && match.status == MatchStatus.IN_PROGRESS,
+                        isScorerInteractive = canInputNow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
                         onScorerSegmentSelected = { seg, nx, ny -> onScorerSegment(seg, nx, ny) },
                         modifier = Modifier.fillMaxSize(),
                     )
                     // Discret indice en bas de la cible (overlay -> zéro décalage vertical)
                     Text(
-                        text = stringResource(R.string.game_loupe_hint),
+                        text = when {
+                            uiState.isSpectatorScoreboard -> stringResource(R.string.mp_scoreboard_readonly_hint)
+                            !canInputNow -> stringResource(R.string.mp_waiting_chalk)
+                            else -> stringResource(R.string.game_loupe_hint)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = chalkMuted.copy(alpha = 0.72f),
                         textAlign = TextAlign.Center,
@@ -554,51 +675,60 @@ fun GameScreen(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SlateActionButton(
-                        text = stringResource(R.string.game_miss),
-                        onClick = { onScorerSegment(DartSegment.MISS, null, null) },
-                        enabled = !visitComplete && match.status == MatchStatus.IN_PROGRESS,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SlateActionButton(
-                        text = stringResource(R.string.game_bull),
-                        onClick = { onScorerSegment(DartSegment.BULL, 0f, -0.06f) },
-                        enabled = !visitComplete && match.status == MatchStatus.IN_PROGRESS,
-                        accent = emerald,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SlateActionButton(
-                        text = stringResource(R.string.game_dbull),
-                        onClick = { onScorerSegment(DartSegment.DOUBLE_BULL, 0f, 0f) },
-                        enabled = !visitComplete && match.status == MatchStatus.IN_PROGRESS,
-                        accent = crimson,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                if (!uiState.isSpectatorScoreboard) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SlateActionButton(
+                            text = stringResource(R.string.game_miss),
+                            onClick = { onScorerSegment(DartSegment.MISS, null, null) },
+                            enabled = canInputNow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SlateActionButton(
+                            text = stringResource(R.string.game_bull),
+                            onClick = { onScorerSegment(DartSegment.BULL, 0f, -0.06f) },
+                            enabled = canInputNow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
+                            accent = emerald,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SlateActionButton(
+                            text = stringResource(R.string.game_dbull),
+                            onClick = { onScorerSegment(DartSegment.DOUBLE_BULL, 0f, 0f) },
+                            enabled = canInputNow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
+                            accent = crimson,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SlateActionButton(
-                        text = stringResource(R.string.game_undo),
-                        leadingIconRes = R.drawable.ic_undo,
-                        onClick = onUndo,
-                        enabled = uiState.canUndo,
-                        modifier = Modifier.weight(1f),
-                    )
-                    BrassActionButton(
-                        text = stringResource(R.string.game_next_visit),
-                        trailingIconRes = R.drawable.ic_arrow_forward,
-                        onClick = onAdvanceVisit,
-                        enabled = match.status == MatchStatus.IN_PROGRESS && match.currentVisitThrows.isNotEmpty(),
-                        modifier = Modifier.weight(1.25f),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SlateActionButton(
+                            text = stringResource(R.string.game_undo),
+                            leadingIconRes = R.drawable.ic_undo,
+                            onClick = onUndo,
+                            enabled = canInputNow && uiState.canUndo,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (uiState.isMultiplayer && uiState.hasChalk && uiState.availableChalkTargets.isNotEmpty()) {
+                            SlateActionButton(
+                                text = stringResource(R.string.mp_pass_chalk),
+                                onClick = { showPassChalkPicker = true },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        BrassActionButton(
+                            text = stringResource(R.string.game_next_visit),
+                            trailingIconRes = R.drawable.ic_arrow_forward,
+                            onClick = onAdvanceVisit,
+                            enabled = canInputNow && match.status == MatchStatus.IN_PROGRESS && match.currentVisitThrows.isNotEmpty(),
+                            modifier = Modifier.weight(1.25f),
+                        )
+                    }
                 }
             } else {
                 // === MODE VIRTUEL 1 MAIN (Screen 1) : Cible 2.5D ancrée, Ardoise fixe, Plaque Beenness ===
@@ -616,7 +746,7 @@ fun GameScreen(
                         checkoutHintSegment = checkoutHintSeg,
                         recommendedTargets = activeTargetHalo,
                         flyingDart = uiState.flyingDart,
-                        isTouchAimInteractive = uiState.touchOnlyAim && !isBotTurn && !visitComplete && !uiState.isAnimatingThrow,
+                        isTouchAimInteractive = canInputNow && uiState.touchOnlyAim && !isBotTurn && !visitComplete && !uiState.isAnimatingThrow,
                         onTouchAimChanged = onTouchAimChanged,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -640,46 +770,58 @@ fun GameScreen(
                 )
 
                 // Zone basse à hauteur fixe (156.dp) pour ne jamais déplacer la cible en fin de volée
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(156.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (visitComplete && match.status == MatchStatus.IN_PROGRESS && !isBotTurn) {
-                        ChalkboardFrame(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                SlateActionButton(
-                                    text = stringResource(R.string.game_undo),
-                                    leadingIconRes = R.drawable.ic_undo,
-                                    onClick = onUndo,
-                                    enabled = uiState.canUndo,
-                                    modifier = Modifier.weight(0.9f),
-                                )
-                                BrassActionButton(
-                                    text = stringResource(R.string.game_next_visit),
-                                    trailingIconRes = R.drawable.ic_arrow_forward,
-                                    onClick = onAdvanceVisit,
-                                    modifier = Modifier.weight(1.4f),
+                if (!uiState.isSpectatorScoreboard) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(156.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!canInputNow && uiState.isMultiplayer) {
+                            ChalkboardFrame(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+                                Text(
+                                    text = stringResource(R.string.mp_waiting_turn, match.currentPlayer.name),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = brassLight,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
+                        } else if (visitComplete && match.status == MatchStatus.IN_PROGRESS && !isBotTurn) {
+                            ChalkboardFrame(modifier = Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    SlateActionButton(
+                                        text = stringResource(R.string.game_undo),
+                                        leadingIconRes = R.drawable.ic_undo,
+                                        onClick = onUndo,
+                                        enabled = uiState.canUndo,
+                                        modifier = Modifier.weight(0.9f),
+                                    )
+                                    BrassActionButton(
+                                        text = stringResource(R.string.game_next_visit),
+                                        trailingIconRes = R.drawable.ic_arrow_forward,
+                                        onClick = onAdvanceVisit,
+                                        modifier = Modifier.weight(1.4f),
+                                    )
+                                }
+                            }
+                        } else {
+                            BeennessPowerSlider(
+                                difficulty = match.rules.difficulty,
+                                leftHanded = uiState.leftHanded,
+                                enabled = canInputNow && !isBotTurn && !uiState.isAnimatingThrow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
+                                canUndo = uiState.canUndo,
+                                onCalibrate = onCalibrate,
+                                onUndo = onUndo,
+                                onThrowRelease = { power01, holdMs ->
+                                    onThrowRelease(power01, holdMs, swayX, swayY)
+                                },
+                            )
                         }
-                    } else {
-                        BeennessPowerSlider(
-                            difficulty = match.rules.difficulty,
-                            leftHanded = uiState.leftHanded,
-                            enabled = !isBotTurn && !uiState.isAnimatingThrow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
-                            canUndo = uiState.canUndo,
-                            onCalibrate = onCalibrate,
-                            onUndo = onUndo,
-                            onThrowRelease = { power01, holdMs ->
-                                onThrowRelease(power01, holdMs, swayX, swayY)
-                            },
-                        )
                     }
                 }
             }
@@ -736,6 +878,74 @@ fun GameScreen(
                         SlateActionButton(
                             text = stringResource(R.string.game_back_home),
                             onClick = onBackHome,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Toast réaction sous-bock flottant en haut de l'écran
+        uiState.activeReactionBanner?.let { banner ->
+            val label = when (banner.kind) {
+                PubReactionKind.SLAINTE -> "🍺 Sláinte!"
+                PubReactionKind.NICE -> "🎯 Nice!"
+                PubReactionKind.ONE_EIGHTY -> "🔥 180!"
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .safeDrawingPadding()
+                    .padding(top = 44.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = emerald.copy(alpha = 0.94f),
+                    border = BorderStroke(1.5.dp, brassLight),
+                ) {
+                    Text(
+                        text = "${banner.senderName}: $label",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = brassLight,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+
+        // Sélecteur 1-tap pour passer la craie à un autre joueur en Mode Compteur
+        if (showPassChalkPicker) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable { showPassChalkPicker = false }
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ChalkboardFrame(modifier = Modifier.fillMaxWidth(), contentPadding = 18.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.mp_pass_chalk_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = brassLight,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        uiState.availableChalkTargets.forEach { target ->
+                            BrassActionButton(
+                                text = target.name,
+                                onClick = {
+                                    onPassChalk(target.peerId)
+                                    showPassChalkPicker = false
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        SlateActionButton(
+                            text = stringResource(R.string.game_back),
+                            onClick = { showPassChalkPicker = false },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }

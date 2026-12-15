@@ -101,14 +101,16 @@ Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
 ---
 
 ## Lot 5 : Multijoueur Local sans Internet (Google Nearby Connections `P2P_STAR`)
-- [ ] Ajout de `com.google.android.gms:play-services-nearby` dans `libs.versions.toml`
-- [ ] Définition de `MultiplayerTransport` et `MultiplayerProtocol` (JSON `kotlinx.serialization`)
-- [ ] Implémentation de `NearbyTransport` (`Strategy.P2P_STAR`) :
-  - **Mode Virtuel** : l'hôte fait autorité sur `DartRuleEngine` et `DartBallisticsEngine` ; les clients envoient leur `ThrowInput` et rejouent l'animation 2.5D canonique reçue
-  - **Mode Compteur partagé** : un appareil saisit sur la cible interactive (avec loupe) et les autres affichent l'ardoise de score + cible en temps réel (possibilité de passer la main de saisie)
-- [ ] Gestion pédagogique des permissions Android 10–16 (`BLUETOOTH_*`, `NEARBY_WIFI_DEVICES`, `ACCESS_FINE_LOCATION` API 29–30) uniquement à l'ouverture du salon
-- [ ] Création de `LobbyScreen` (hôte/client, PIN de table à 4 chiffres, manifeste des règles partagées, reconnexion ou reprise locale en cas de micro-coupure)
-- [ ] Tests de protocole sérialisation/désérialisation et vérification sur 2 appareils physiques
+- [x] Ajout de `com.google.android.gms:play-services-nearby:19.3.0` dans `libs.versions.toml` (compatible Kotlin 2.2.10), `versionCode = 5` / `versionName = "0.5.0"`
+- [x] Définition de `MultiplayerTransport`, `MultiplayerProtocol` (JSON `kotlinx.serialization`) et `InMemoryMultiplayerTransport` (harnais loopback JVM)
+- [x] Implémentation de `NearbyTransport` (`Strategy.P2P_STAR`, service ID `fr.antoinehory.greenbeedarts.nearby.v1`) et `MultiplayerSessionController` autoritaire :
+  - **Mode Virtuel** : l'hôte fait autorité sur `DartRuleEngine` et `DartBallisticsEngine` ; les clients envoient leur `ThrowInput` et rejouent l'animation 2.5D canonique reçue ; pairs distants marqués `PlayerType.REMOTE` (anti-triche succès)
+  - **Mode Compteur partagé** : un appareil saisit sur la cible interactive (avec loupe) et les autres affichent l'ardoise de score + cible en temps réel ; passage de la craie en 1 tap (`PassChalkCommand`)
+  - **Bonus validés Lot 5** : rôle **Tableau d'affichage / Spectateur** (`SPECTATOR_SCOREBOARD`, lecture seule + `keepScreenOn` OLED), nom de table pub & **PIN géant laiton à 4 chiffres** (*Table Clover • 4821*), **3 réactions sous-bock** (`🍺 Sláinte!`, `🎯 Nice!`, `🔥 180!`) avec cloche/haptique + anti-spam cooldown, et **résilience aux micro-déconnexions** (*Reconnexion…* + *Continuer en local*, *Passer le tour* / *Pass & Play* après > 15 s)
+- [x] Gestion pédagogique des permissions Android 10–16 (`BLUETOOTH_*`, `NEARBY_WIFI_DEVICES` avec `neverForLocation`, `ACCESS_FINE_LOCATION` API 29–30) uniquement à l'ouverture du salon (`NearbyPermissions`)
+- [x] Création de `LobbyViewModel` & `LobbyScreen`, entrée **Table de Pub Locale** sur `HomeScreen`, route `LOBBY` dans `GreenBeeNavHost`, intégration dans `GameViewModel`/`GameScreen` et traductions 5 langues (`en`, `fr`, `de`, `es`, `pt`)
+- [x] Tests de protocole sérialisation/désérialisation (`MultiplayerProtocolTest`) et loopback bout en bout hôte ↔ 2 clients (`MultiplayerLoopbackTest`) — **65/65 tests unitaires JVM verts** + `:app:assembleDebug` & `:app:assembleRelease` (R8 global) verts
+- [/] Vérification terrain sur 2 appareils physiques (prête à recetter manuellement)
 
 ---
 

@@ -62,6 +62,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit = {},
     onOpenRules: () -> Unit = {},
     onOpenInfo: () -> Unit = {},
+    onOpenLobby: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val ambience = LocalCosmeticLoadout.current.pubAmbience
@@ -191,6 +192,47 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = chalkMuted,
                         textAlign = TextAlign.Center,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Carte principale 3 : Multijoueur local hors-ligne (Nearby P2P_STAR)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenLobby),
+                shape = RoundedCornerShape(12.dp),
+                color = brassLight.copy(alpha = 0.12f),
+                border = BorderStroke(1.3.dp, brassLight.copy(alpha = 0.78f)),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.home_local_multiplayer),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = brassLight,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(R.string.home_local_multiplayer_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chalkMuted,
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_forward),
+                        contentDescription = null,
+                        tint = brassLight,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

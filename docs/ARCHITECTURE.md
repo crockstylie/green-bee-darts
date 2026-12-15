@@ -214,15 +214,17 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/common/LocalizedLabels.kt` | Extensions `localizedLabel()` pour tous les enums de règles/difficulté | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/common/AchievementResources.kt` | Mapping compile-time `AchievementId` → médaillon WebP + titre/description + `MasteryRank` | Actif (Lot 4) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/components/*` | `PubComponents`, `DartboardCanvas`, `BeennessPowerSlider`, `ChalkboardScoreHeader`, `PubMomentOverlay`, `AchievementToastBanner` | Actif (Lot 4) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/home/HomeScreen.kt` | Accueil Pub équilibré (Reprise auto Title Case, Favoris 1-tap, Stats, Réglages, Règles, Infos, barre sous-bocks) | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/data/multiplayer/*` | `NearbyPermissions`, `MultiplayerProtocol`/`MultiplayerCodec` (`@Serializable`), `MultiplayerTransport`, `NearbyTransport` (`P2P_STAR`), `InMemoryMultiplayerTransport` (loopback JVM) & `MultiplayerSessionController` (hôte autoritaire, PIN, spectateur, craie, réactions, déconnexion) | Actif (Lot 5) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/lobby/*` | `LobbyViewModel`, `LobbyRoute`, `LobbyScreen` (permissions pédagogiques, onglets Hôte/Rejoindre, PIN laiton 4 chiffres, roster, choix rôle Joueur/Tableau) | Actif (Lot 5) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/home/HomeScreen.kt` | Accueil Pub équilibré (Reprise auto Title Case, Virtuel, Compteur, **Table de Pub Locale Nearby**, Favoris 1-tap, Stats, Réglages, Règles, Infos, barre sous-bocks) | Actif (Lot 5) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/setup/SetupScreen.kt` | Configuration 9 variantes + éditeur Custom + sauvegarde Favoris + Pass & Play Humains/Bots Pub | Actif (Lot 3) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/game/*` | `GameViewModel` (bots IA, audio/haptique, Moment Pub, Room, évaluation PGS v2 + `WeakReference<Activity>`), `GameRoute`, `GameScreen` | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/game/*` | `GameViewModel` (bots IA, audio/haptique, Moment Pub, Room, PGS v2, sync Nearby canonique, réactions, craie & reprise locale), `GameRoute`, `GameScreen` | Actif (Lot 5) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/rules/RulesScreen.kt` | Codex dépliable des 8 variantes (+ Custom) & calculateur multi-routes Checkout X01 (`D20/D16/D12/D8`) | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/info/InfoScreen.kt` | Fiche Développeur Antoine « Crock » Hory, liens sociaux, PayPal, Play Store 5⭐, résumé confidentialité | Actif (Lot 3) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/settings/*` | `SettingsViewModel`, `SettingsScreen` (capteurs, audio/haptique, physique, confort, bots, batterie, langue, **bloc diagnostic PGS v2**, Switch TalkBack fusionnés) | Actif (Lot 4) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/stats/*` | `StatsViewModel`, `StatsScreen` (onglets **Stats / Succès 25 badges WebP**, filtres, XP, rangs locaux, UI natives Play Jeux & Sync Cloud) | Actif (Lot 4) |
-| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/navigation/GreenBeeNavHost.kt` | Navigation `HOME`, `SETUP`, `GAME`, `STATS`, `SETTINGS`, `RULES`, `INFO` | Actif (Lot 3) |
-| `app/src/test/java/fr/antoinehory/greenbeedarts/*` | 10 suites JUnit JVM (**59 tests verts** dont `AchievementEvaluatorTest` et `CloudSaveMergerTest`) | Actif (Lot 4) |
+| `app/src/main/java/fr/antoinehory/greenbeedarts/ui/navigation/GreenBeeNavHost.kt` | Navigation `HOME`, `SETUP`, `LOBBY`, `GAME`, `STATS`, `SETTINGS`, `RULES`, `INFO` | Actif (Lot 5) |
+| `app/src/test/java/fr/antoinehory/greenbeedarts/*` | 12 suites JUnit JVM (**65 tests verts** dont `MultiplayerProtocolTest` et `MultiplayerLoopbackTest`) | Actif (Lot 5) |
 | `app/src/androidTest/java/fr/antoinehory/greenbeedarts/data/local/AppDatabaseTest.kt` | Tests instrumentés Room (reprise, séparation stats, favoris CRUD) — **4/4 verts** | Actif (Lot 2) |
 
 ---

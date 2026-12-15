@@ -23,6 +23,8 @@ import fr.antoinehory.greenbeedarts.ui.game.GameViewModel
 import fr.antoinehory.greenbeedarts.ui.game.MatchLaunchConfig
 import fr.antoinehory.greenbeedarts.ui.home.HomeScreen
 import fr.antoinehory.greenbeedarts.ui.info.InfoScreen
+import fr.antoinehory.greenbeedarts.ui.lobby.LobbyRoute
+import fr.antoinehory.greenbeedarts.ui.lobby.LobbyViewModel
 import fr.antoinehory.greenbeedarts.ui.rules.RulesScreen
 import fr.antoinehory.greenbeedarts.ui.settings.SettingsRoute
 import fr.antoinehory.greenbeedarts.ui.settings.SettingsViewModel
@@ -39,6 +41,7 @@ private object GreenBeeRoutes {
     const val SETTINGS = "settings"
     const val RULES = "rules"
     const val INFO = "info"
+    const val LOBBY = "lobby"
 }
 
 /**
@@ -133,6 +136,7 @@ fun GreenBeeNavHost(modifier: Modifier = Modifier) {
                     navController.navigate(GreenBeeRoutes.RULES)
                 },
                 onOpenInfo = { navController.navigate(GreenBeeRoutes.INFO) },
+                onOpenLobby = { navController.navigate(GreenBeeRoutes.LOBBY) },
             )
         }
 
@@ -213,6 +217,22 @@ fun GreenBeeNavHost(modifier: Modifier = Modifier) {
         composable(GreenBeeRoutes.INFO) {
             InfoScreen(
                 onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(GreenBeeRoutes.LOBBY) {
+            val lobbyViewModel: LobbyViewModel = viewModel()
+            LobbyRoute(
+                viewModel = lobbyViewModel,
+                onBack = { navController.popBackStack() },
+                onMatchStarted = {
+                    val mpSession = app.multiplayerController.state.value
+                    activeLaunchConfig = MatchLaunchConfig(
+                        sessionType = mpSession.currentSessionType,
+                        isMultiplayer = true,
+                    )
+                    navController.navigate(GreenBeeRoutes.GAME)
+                },
             )
         }
     }
