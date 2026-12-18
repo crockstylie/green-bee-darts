@@ -370,7 +370,7 @@ fun HomeScreen(
                             Text(stringResource(R.string.home_stat_offline), style = MaterialTheme.typography.labelSmall, color = chalkMuted)
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("×2.5", style = MaterialTheme.typography.titleLarge, color = brassLight)
+                            Text("×3.8", style = MaterialTheme.typography.titleLarge, color = brassLight)
                             Text(stringResource(R.string.home_stat_loupe), style = MaterialTheme.typography.labelSmall, color = chalkMuted)
                         }
                     }

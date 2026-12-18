@@ -15,8 +15,8 @@ android {
         applicationId = "fr.antoinehory.greenbeedarts"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -78,4 +78,30 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// Générateur automatisé d'assets Play Store & Play Console (ADR-013)
+val isGeneratingPlayStoreAssets =
+    gradle.startParameter.taskNames.any { it.contains("generatePlayStoreAssets") }
+val isOnlyGeneratingPlayStoreAssets =
+    isGeneratingPlayStoreAssets && gradle.startParameter.taskNames.all { it.contains("generatePlayStoreAssets") }
+
+tasks.withType<Test>().configureEach {
+    systemProperty("greenbee.projectRoot", rootProject.projectDir.absolutePath)
+    systemProperty("greenbee.forceRegenIcons", (project.findProperty("forceRegenIcons") as? String) ?: "false")
+    systemProperty("greenbee.writeAssets", isGeneratingPlayStoreAssets.toString())
+    if (isGeneratingPlayStoreAssets) {
+        outputs.upToDateWhen { false }
+    }
+    if (isOnlyGeneratingPlayStoreAssets) {
+        filter {
+            includeTestsMatching("fr.antoinehory.greenbeedarts.tools.PlayStoreAssetGeneratorTest")
+        }
+    }
+}
+
+tasks.register("generatePlayStoreAssets") {
+    group = "playstore"
+    description = "Génère à la volée tous les assets Play Store & Play Console (icônes, screenshots 5 langues, PLAY_STORE.md, Release Notes XML, CSV & ZIP)."
+    dependsOn("testDebugUnitTest")
 }

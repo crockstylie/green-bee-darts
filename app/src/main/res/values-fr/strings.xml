@@ -7,7 +7,6 @@
     <string name="home_scorer_mode_sub">Cible interactive &amp; loupe de précision</string>
     <string name="home_quick_501">501 Rapide</string>
     <string name="home_quick_cricket">Cricket Rapide</string>
-    <string name="home_lot1_badge">Édition Pub • v0.1</string>
 
     <string name="setup_title">Configuration</string>
     <string name="setup_session_type">Type de session</string>
@@ -43,6 +42,8 @@
     <string name="game_3da">3DA</string>
     <string name="game_suggestion">CHECKOUT</string>
     <string name="game_pull_to_throw">TIRER VERS LE BAS</string>
+    <string name="game_pint_optimum">PINTE PLEINE !</string>
+    <string name="game_pint_overflow">ÇA DÉBORDE !</string>
     <string name="game_calibrate">CALIBRER</string>
     <string name="game_undo">UNDO</string>
     <string name="game_miss">MISS</string>
@@ -56,7 +57,7 @@
     <string name="game_winner_subtitle">%1$s remporte la partie</string>
     <string name="game_rematch">Revanche</string>
     <string name="game_back_home">Retour au Pub</string>
-    <string name="game_loupe_hint">Tap pour noter • Appui long : loupe ×2.5</string>
+    <string name="game_loupe_hint">Tap pour noter • Appui long : loupe ×3.8</string>
     <string name="game_sensor_fallback">Pas de gyroscope — Visée tactile active</string>
     <string name="game_leg_won">Manche gagnée par %1$s !</string>
     <string name="game_back">Retour</string>
@@ -85,7 +86,7 @@
     <string name="home_duplicate">Dupliquer</string>
     <string name="home_delete">Supprimer</string>
     <string name="home_edit">Modifier</string>
-    <string name="home_edition_badge">Édition Pub • v0.5</string>
+    <string name="home_edition_badge">Édition Pub • v1.0</string>
 
     <string name="setup_variant_atc">Tour du Monde</string>
     <string name="setup_variant_shanghai">Shanghai</string>

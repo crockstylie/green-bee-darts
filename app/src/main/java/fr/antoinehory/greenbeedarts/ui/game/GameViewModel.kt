@@ -269,6 +269,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun onPullEngage() {
+        haptics.triggerPullEngage()
+    }
+
+    fun onPullIncrement(
+        power01: Float,
+        enteredSweetSpot: Boolean,
+        isOverflowing: Boolean,
+    ) {
+        haptics.triggerPullIncrement(
+            power01 = power01,
+            enteredSweetSpot = enteredSweetSpot,
+            isOverflowing = isOverflowing,
+        )
+    }
+
     /**
      * Déclenche un lancer virtuel balistique 2.5D à partir de la visée stabilisée (capteur ou tactile).
      */

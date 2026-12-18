@@ -15,14 +15,14 @@
 - **Parcours 2 — Boucle de tir à 1 main (`GameScreen` — Mode Virtuel)** :
   1. **Haut de l'écran (55 %)** : Cible de fléchettes 2D vue de face + fléchettes plantées en perspective 2.5D + bandeau ardoise de score compact (score restant, moyenne 3DA, suggestion de checkout, volée en cours `[D1][D2][D3]`).
   2. **Bas de l'écran (45 %, zone du pouce)** : Zone de tir *Beenness* à une main :
-     - Inclinaison du téléphone (`TYPE_GAME_ROTATION_VECTOR`) déplace le réticule de visée (calibration relative en 1 tap ou automatique au début de la volée).
-     - Le joueur pose son pouce et **glisse vers le bas** pour charger la puissance (jauge animée façon mousse de pinte *Beenness* avec zone *sweet spot*).
-     - Au **relâchement**, la position de visée verrouillée `60–80 ms` avant le lâcher (filtre anti-recul) + la puissance + l'oscillation de difficulté déterminent la trajectoire 2.5D → impact exact (`DartHit`).
+     - Inclinaison du téléphone (`TYPE_GAME_ROTATION_VECTOR` en repère local 3D `R_rel = R_ref^T * R_curr`, zéro *gimbal lock* même smartphone tenu vertical à 90° ou incliné dans un canapé) déplace la mire haute visibilité, avec **auto-calibration instantanée dès que le pouce touche le rail de tir** (aucun bouton Calibrer nécessaire) et **zoom caméra dynamique `×1.90`** sur la zone visée.
+     - Le joueur pose son pouce sur le palet laiton/émeraude (`46.dp`) et **glisse vers le bas** avec retour haptique finement incrémentiel pour remplir un verre tulipe de *Beenness* (le **maximum de l'optimum correspond à la pinte 100 % pleine à ras bord**, et la mousse déborde sur les flancs si l'on tire trop fort).
+     - Au **relâchement**, la position de visée verrouillée `[t - 80ms, t - 35ms]` avant le lâcher (filtre anti-recul) + la puissance + l'oscillation de difficulté déterminent la trajectoire 2.5D → impact exact (`DartHit`).
   3. Si l'appareil n'a pas de gyroscope (ou si le joueur active le mode tactile), la visée bascule sans couture sur **Tactile pur** (glissement libre + puissance ou réticule oscillant).
 - **Parcours 3 — Mode Compteur pour cible réelle (`GameScreen` — Mode Compteur)** :
   1. **Même interface** avec la cible interactive en haut (agrandie et optimisée) + ardoise des scores, bouton `UNDO` (annuler la dernière fléchette ou volée), raccourcis rapides (`MISS`, `BULL`, `DBULL`, clavier numérique optionnel).
   2. **Tap simple** sur un segment enregistre la fléchette.
-  3. **Appui long** sur la cible ouvre une **loupe de précision décalée au-dessus du doigt** (zoom `×2.5`, réticule en croix + label temps réel ex. `T20 • 60 pts`) permettant de viser au millimètre les petites cases (Triples, Doubles, Bull) avant de relâcher pour valider.
+  3. **Appui long** sur la cible ouvre une **loupe de précision décalée au-dessus du doigt** (zoom `×3.8`, lentille `148.dp`, mire double-contraste + badge temps réel ex. `T20 • 60 pts` fixé sur la lunette) permettant de viser au millimètre les petites cases (Triples, Doubles, Bull) avant de relâcher pour valider.
   4. Compatible **Pass & Play** et **Nearby** (ex. un téléphone près de la cible pour la saisie et un autre sur la table en tableau d'affichage synchronisé).
 - **Parcours 4 — Google Play Jeux v2 Complet (`StatsScreen` & `PlayGamesService`)** :
   1. Connexion silencieuse au démarrage, affichage optionnel du profil Play Jeux.
@@ -224,7 +224,8 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/settings/*` | `SettingsViewModel`, `SettingsScreen` (capteurs, audio/haptique, physique, confort, bots, batterie, langue, **bloc diagnostic PGS v2**, Switch TalkBack fusionnés) | Actif (Lot 4) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/stats/*` | `StatsViewModel`, `StatsScreen` (onglets **Stats / Succès 25 badges WebP**, filtres, XP, rangs locaux, UI natives Play Jeux & Sync Cloud) | Actif (Lot 4) |
 | `app/src/main/java/fr/antoinehory/greenbeedarts/ui/navigation/GreenBeeNavHost.kt` | Navigation `HOME`, `SETUP`, `LOBBY`, `GAME`, `STATS`, `SETTINGS`, `RULES`, `INFO` | Actif (Lot 5) |
-| `app/src/test/java/fr/antoinehory/greenbeedarts/*` | 12 suites JUnit JVM (**65 tests verts** dont `MultiplayerProtocolTest` et `MultiplayerLoopbackTest`) | Actif (Lot 5) |
+| `app/src/test/java/fr/antoinehory/greenbeedarts/tools/*` | Générateur & audit Play Store / Play Console (`PlayStoreCopyCatalog`, `ReleaseNotesCatalog`, `PlayConsoleZipPackager`, `PlayStoreGraphicsRenderer`, `PlayStoreAssetGeneratorTest`) exécuté par `:app:generatePlayStoreAssets` | Actif (Lot 6) |
+| `app/src/test/java/fr/antoinehory/greenbeedarts/*` | 14 suites JUnit JVM (**74 tests verts** dont `AimSensorControllerMathTest`, `MultiplayerProtocolTest`, `MultiplayerLoopbackTest` & `PlayStoreAssetGeneratorTest`) | Actif (Lot 6) |
 | `app/src/androidTest/java/fr/antoinehory/greenbeedarts/data/local/AppDatabaseTest.kt` | Tests instrumentés Room (reprise, séparation stats, favoris CRUD) — **4/4 verts** | Actif (Lot 2) |
 
 ---
@@ -256,11 +257,11 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
      - Double (intérieur → extérieur) : `0.9529 .. 1.0000` (`162..170 mm`)
      - Hors cible (`MISS`) : `> 1.0000`
 2. **Contrôle à 1 main & Capteurs (`AimSensorController`)** :
-   - Capteur privilégié : `Sensor.TYPE_GAME_ROTATION_VECTOR` (quaternion converti en tangage/roulis relatifs).
-   - **Calibration relative** : capture instantanée du point zéro au début de chaque volée ou via bouton `🎯` à portée du pouce.
-   - **Filtre anti-recul au relâchement** : tampon circulaire des `120 ms` précédentes ; lors du `ACTION_UP` du pouce, le moteur lit la position de visée moyenne de la fenêtre `[t - 80ms, t - 40ms]` afin d'éliminer l'à-coup physique du lâcher.
+   - Capteur privilégié : `Sensor.TYPE_GAME_ROTATION_VECTOR` calculé en **matrice de rotation relative locale 3D** (`R_rel = R_ref^T * R_curr`) : **zéro gimbal lock** même smartphone tenu vertical à 90° ou incliné en arrière dans un canapé.
+   - **Auto-calibration au toucher** : capture instantanée du point zéro dès que le pouce se pose sur le rail de tir (`onPullStart`), éliminant tout décalage de prise en main et rendant inutile tout bouton manuel de calibration.
+   - **Filtre anti-recul au relâchement** : tampon circulaire pré-alloué ; lors du `ACTION_UP` du pouce, le moteur lit la position de visée moyenne de la fenêtre `[t - 80ms, t - 35ms]` afin d'éliminer l'à-coup physique du lâcher.
    - **Fallback sans gyroscope** : détection automatique `getDefaultSensor(TYPE_GAME_ROTATION_VECTOR) == null` → bascule silencieuse sur **Visée Tactile** (également sélectionnable manuellement dans les réglages pour jouer dans les transports).
-   - **Jauge de puissance (*Beenness Pull-to-Throw*)** : glisser le pouce vers le bas remplit une pinte de *Beenness* ; la zone de mousse correspond au *sweet spot*. Puissance insuffisante = fléchette plus basse (gravité) ; puissance excessive = fléchette plus haute + légère dérive latérale.
+   - **Jauge verre tulipe *Beenness*, zoom `×1.90` & haptique incrémentielle** : glisser le palet laiton/émeraude (`46.dp`) vers le bas déclenche un zoom caméra GPU `×1.90` centré sur la mire double-contraste, des micro-crans haptiques progressifs (`PubHaptics.triggerPullIncrement`) et remplit un verre tulipe 3D en cristal gravé *BEENNESS* ; le **maximum de l'optimum correspond à la pinte 100 % pleine à ras bord**, tandis qu'un dépassement fait mousser et couler la mousse sur les bords extérieurs du verre.
 3. **Niveaux de difficulté (hors sensibilité de confort)** :
    - La sensibilité des capteurs reste un **réglage de confort** utilisateur (`0.5× .. 2.0×`).
    - La difficulté agit sur 4 paramètres gameplay :
@@ -280,7 +281,7 @@ app/src/test/java/fr/antoinehory/greenbeedarts/
 
 - Utilise la même `DartboardCanvas` que le jeu virtuel.
 - **Tap rapide (< 220 ms)** : enregistre directement le segment touché avec flash lumineux + son sisal doux.
-- **Appui long (≥ 220 ms + glisser)** : affiche une **loupe circulaire (`130.dp`) décalée de `-110.dp` en Y** au-dessus du doigt (jamais masquée par le pouce), zoomée `×2.5` sur la zone sous le doigt, avec réticule central précis et pilule de prévisualisation (`T20 • 60`, `D16 • 32`, `DBULL • 50`). Le relâchement valide le segment exact sous le réticule ; glisser hors de la zone annule la saisie.
+- **Appui long (≥ 220 ms + glisser)** : affiche une **loupe circulaire (`148.dp`) décalée de `-124.dp` en Y** au-dessus du doigt (jamais masquée par le pouce), zoomée `×3.8` sur la zone sous le doigt, avec mire optique double-contraste, surbrillance dorée du segment visé et pilule de prévisualisation (`T20 • 60 pts`) fixée sur la couronne de la loupe. Le relâchement valide le segment exact sous le réticule ; glisser hors de la zone annule la saisie.
 - Pile d'**annulation illimitée (`Undo`)** jusqu'au début de la partie, permettant de corriger instantanément une erreur de saisie.
 
 ### 5.4. Optimisation Batterie en Mode Écran Allumé (`keepScreenOn`)

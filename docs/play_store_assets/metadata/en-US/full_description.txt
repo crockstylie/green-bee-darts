@@ -1,0 +1,29 @@
+Step up to the oche at the Green Bee Pub! Green Bee Darts combines an authentic one-handed virtual darts game with a complete real-board dartboard scorer — 100% offline, ad-free, and built for real pub nights.
+
+🎯 ONE-HAND VIRTUAL DARTS (MOTION SENSORS OR TOUCH)
+• 3D local-frame gyroscope aiming (zero gimbal lock): play standing, seated, or relaxed on the sofa, with instant auto-calibration the moment your thumb touches the throw rail.
+• Beenness tulip pint gauge: pull down with finely tuned haptic ticks until the pint is brim-full, then release — pull too hard and the foam overflows!
+• Smooth ×1.90 focus zoom while aiming, anti-recoil lock on release, and automatic pure-touch fallback on any device.
+• Realistic WDF/PDC board physics: optional metallic wire bounce-outs and dart-on-dart Robin Hood collisions.
+• 4 difficulty levels (Easy, Normal, Hard, Pub Legend) adjusting sway and sweet spot without messing up your comfort sensitivity.
+
+📋 REAL-BOARD SCORER MODE (WITH ×3.8 PRECISION LOUPE)
+• Tap any segment on the interactive dartboard to score real-life throws.
+• Long-press opens a ×3.8 brass-rimmed precision magnifier offset above your thumb so Triples, Doubles and Bullseyes are effortless.
+• Unlimited Undo, automatic X01 checkout routes, 3-dart average (3DA), keep-screen-on & Battery Eco dimming for long pub sessions.
+
+🎲 8 OFFICIAL VARIANTS + CUSTOM RULES EDITOR
+• X01 (301/501/701/custom, Straight/Double/Master In & Out, Sets & Legs)
+• Cricket (Standard, Cut-Throat, No-Score, Random Cricket)
+• Around the Clock • Shanghai • Killer • Halve-It • Bob's 27 • High Score
+• Full Custom Rules Editor with named 1-tap Favorites on the home screen.
+
+🤖 PUB AI BOTS & OFFLINE MULTIPLAYER
+• Face 4 Irish pub regulars (Paddy, Murphy, Seamus, MacNamara) across all 9 modes.
+• Pass & Play (2 to 8 players) on one device.
+• Local Offline Multiplayer via Google Nearby Connections (no Wi-Fi router or internet needed): 4-digit brass PIN table, shared Virtual or Scorer matches, Spectator Scoreboard mode, pass-the-chalk in 1 tap, and pub coaster reactions.
+
+🏆 FULL GOOGLE PLAY GAMES & RICH STATS
+• 25 Achievements (1,000 XP + local Copper to Beenness Reserve mastery ranks), 6 Leaderboards, 8 Events and conflict-free Cloud Saves (Snapshots).
+• Separate Virtual vs. Real-Board statistics, 3DA history, segment breakdown and impact Heatmap on the board.
+• 5 languages built-in (English, French, German, Spanish, Portuguese). Zero ads, zero tracking, zero Firebase.

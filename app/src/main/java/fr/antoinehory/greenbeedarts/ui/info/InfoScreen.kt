@@ -265,7 +265,7 @@ private fun readVersionName(context: Context): String = runCatching {
         @Suppress("DEPRECATION")
         context.packageManager.getPackageInfo(context.packageName, 0)
     }
-    pkgInfo.versionName ?: "0.3.0"
+    pkgInfo.versionName ?: "1.0.0"
 }.getOrDefault("0.3.0")
 
 private fun openUrl(context: Context, url: String) {

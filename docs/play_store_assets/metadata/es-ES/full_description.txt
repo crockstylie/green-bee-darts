@@ -1,0 +1,29 @@
+¡Ponte en la línea de tiro del Green Bee Pub! Green Bee Darts combina un auténtico juego de dardos a una mano con un marcador completo para diana real — 100 % sin conexión, sin anuncios y pensado para tus noches de pub.
+
+🎯 DARDOS VIRTUALES A UNA MANO (SENSORES 3D O TÁCTIL)
+• Apuntado con giroscopio 3D en marco local (sin bloqueo de cardán): juega de pie, sentado o en el sofá, con autocalibración instantánea al apoyar el pulgar en el carril.
+• Medidor de pinta Beenness: desliza hacia abajo con pulsos hápticos precisos hasta llenar la pinta al borde y suelta; ¡si tiras demasiado, la espuma se desborda!
+• Zoom fluido ×1.90 al apuntar, bloqueo antirretroceso al soltar y modo táctil puro automático en cualquier dispositivo.
+• Física realista WDF/PDC: rebotes metálicos en alambres y colisiones Robin Hood opcionales.
+• 4 dificultades (Fácil, Normal, Difícil, Leyenda del Pub) sin alterar tu sensibilidad de comodidad.
+
+📋 MODO MARCADOR PARA DIANA REAL (LUPA ×3.8)
+• Toca cualquier segmento de la diana interactiva para registrar tus tiradas reales.
+• Mantén pulsado para abrir una lupa de precisión ×3.8 con aro de latón por encima del pulgar para acertar Triples, Dobles y Diana sin fallos.
+• Deshacer ilimitado (Undo), rutas de cierre X01, media de 3 dardos (3DA), pantalla siempre activa y modo ahorro OLED.
+
+🎲 8 VARIANTES OFICIALES + EDITOR DE REGLAS
+• X01 (301/501/701/libre, Straight/Double/Master In & Out, Sets y Legs)
+• Cricket (Estándar, Cut-Throat, Sin Puntos, Random Cricket)
+• Vuelta al Mundo • Shanghai • Killer • Halve-It • Bob's 27 • High Score
+• Editor de reglas personalizadas con Favoritos guardados a 1 toque.
+
+🤖 BOTS DE PUB Y MULTIJUGADOR LOCAL SIN INTERNET
+• Enfréntate a 4 habituales del pub (Paddy, Murphy, Seamus, MacNamara) en los 9 modos.
+• Pass & Play (2 a 8 jugadores) en un mismo teléfono.
+• Mesa de Pub Local con Google Nearby Connections (sin Internet): PIN de latón de 4 dígitos, modo Virtual o Marcador compartido, pantalla Espectador, pasar la tiza en 1 toque y reacciones posavasos.
+
+🏆 GOOGLE PLAY JUEGOS COMPLETO Y ESTADÍSTICAS
+• 25 Logros (1.000 XP + rangos locales hasta Beenness Reserve), 6 Clasificaciones, 8 Eventos y guardado en la nube sin conflictos.
+• Estadísticas separadas Virtual / Marcador real, evolución 3DA y mapa de calor en la diana.
+• 5 idiomas integrados (EN, FR, DE, ES, PT). Cero anuncios, cero rastreo, cero Firebase.

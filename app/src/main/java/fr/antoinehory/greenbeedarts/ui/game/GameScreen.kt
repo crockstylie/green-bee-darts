@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -136,7 +137,7 @@ fun GameRoute(
     var isEcoDimmed by remember { mutableStateOf(false) }
     val activity = context as? Activity
 
-    LaunchedEffect(isScorerMode, shouldKeepScreenOn, uiState.batteryEcoDimming, lastInteractionMs) {
+    LaunchedEffect(isScorerMode, shouldKeepScreenOn, uiState.batteryEcoDimming, isEcoDimmed, lastInteractionMs) {
         if (isScorerMode && shouldKeepScreenOn && uiState.batteryEcoDimming && !isEcoDimmed) {
             delay(90_000L)
             isEcoDimmed = true
@@ -201,7 +202,7 @@ fun GameRoute(
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
-                        awaitPointerEvent()
+                        awaitPointerEvent(PointerEventPass.Initial)
                         lastInteractionMs = System.currentTimeMillis()
                     }
                 }
@@ -217,10 +218,13 @@ fun GameRoute(
                 lastInteractionMs = System.currentTimeMillis()
                 isEcoDimmed = false
             },
-            onCalibrate = {
-                sensorController.calibrate()
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            onPullStart = {
+                if (!uiState.touchOnlyAim && sensorController.isSensorAvailable) {
+                    sensorController.calibrate()
+                }
+                viewModel.onPullEngage()
             },
+            onPullTickHaptic = viewModel::onPullIncrement,
             onThrowRelease = { power01, holdMs, swayOffsetX, swayOffsetY ->
                 val baseAim = if (uiState.touchOnlyAim || !sensorController.isSensorAvailable) {
                     uiState.touchAimX to uiState.touchAimY
@@ -281,7 +285,8 @@ fun GameScreen(
     uiState: GameUiState,
     sensorAimX: Float,
     sensorAimY: Float,
-    onCalibrate: () -> Unit,
+    onPullStart: () -> Unit,
+    onPullTickHaptic: (Float, Boolean, Boolean) -> Unit,
     onThrowRelease: (Float, Long, Float, Float) -> Unit,
     onTouchAimChanged: (Float, Float) -> Unit,
     onToggleTouchAim: () -> Unit,
@@ -316,6 +321,20 @@ fun GameScreen(
     val visitComplete = match.currentVisitThrows.size >= 3 || isBust
     val canInputNow = !uiState.isSpectatorScoreboard && (!uiState.isMultiplayer || uiState.canControlMultiplayerInput)
     var showPassChalkPicker by remember { mutableStateOf(false) }
+
+    var isPullingAim by remember { mutableStateOf(false) }
+    var pullPower01 by remember { mutableFloatStateOf(0f) }
+    var isPullInSweetSpot by remember { mutableStateOf(false) }
+    var isPullOverflowing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(visitComplete, uiState.isAnimatingThrow, isScorerMode) {
+        if (visitComplete || uiState.isAnimatingThrow || isScorerMode) {
+            isPullingAim = false
+            pullPower01 = 0f
+            isPullInSweetSpot = false
+            isPullOverflowing = false
+        }
+    }
 
     val swayActive = !isScorerMode &&
         canInputNow &&
@@ -743,6 +762,11 @@ fun GameScreen(
                         aimY = effectiveAimY,
                         showAimReticle = showReticle && !isBotTurn,
                         reticleSpreadRadius = match.rules.difficulty.reticleSpreadRadius,
+                        isPullingAim = isPullingAim && !isBotTurn && !uiState.isAnimatingThrow,
+                        pullPower01 = pullPower01,
+                        isPullInSweetSpot = isPullInSweetSpot,
+                        isPullOverflowing = isPullOverflowing,
+                        reduceAnimations = uiState.reduceAnimations,
                         checkoutHintSegment = checkoutHintSeg,
                         recommendedTargets = activeTargetHalo,
                         flyingDart = uiState.flyingDart,
@@ -812,10 +836,18 @@ fun GameScreen(
                         } else {
                             BeennessPowerSlider(
                                 difficulty = match.rules.difficulty,
+                                dartsLeftInVisit = match.dartsLeftInVisit,
                                 leftHanded = uiState.leftHanded,
                                 enabled = canInputNow && !isBotTurn && !uiState.isAnimatingThrow && !visitComplete && match.status == MatchStatus.IN_PROGRESS,
                                 canUndo = uiState.canUndo,
-                                onCalibrate = onCalibrate,
+                                onPullStart = onPullStart,
+                                onPullProgressChanged = { pulling, pwr, sweet, overflow ->
+                                    isPullingAim = pulling
+                                    pullPower01 = pwr
+                                    isPullInSweetSpot = sweet
+                                    isPullOverflowing = overflow
+                                },
+                                onPullTickHaptic = onPullTickHaptic,
                                 onUndo = onUndo,
                                 onThrowRelease = { power01, holdMs ->
                                     onThrowRelease(power01, holdMs, swayX, swayY)

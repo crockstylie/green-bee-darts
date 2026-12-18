@@ -8,14 +8,14 @@
 
 ### 🎯 Jeu Virtuel à 1 Main & Physique Réaliste
 * **Ergonomie 1 main (Portrait)** : cible haute précision en haut de l'écran, contrôle au pouce en bas.
-* **Visée par capteurs fusionnés** (`Sensor.TYPE_GAME_ROTATION_VECTOR`) avec calibration relative en 1 tap, filtre anti-recul au relâchement et fallback tactile pur automatique.
-* **Tir façon pinte de *Beenness*** : glissez le pouce vers le bas pour doser la puissance jusqu'à la zone optimale de mousse, puis relâchez.
+* **Visée par capteurs fusionnés 3D sans *gimbal lock*** (`Sensor.TYPE_GAME_ROTATION_VECTOR` en repère local, jouable debout comme affalé dans un canapé) avec **auto-calibration dès le poser du pouce**, zoom caméra fluide `×1.90`, filtre anti-recul au relâchement et fallback tactile pur automatique.
+* **Tir façon pinte tulipe de *Beenness*** : glissez le palet laiton/émeraude vers le bas avec retour haptique finement incrémentiel jusqu'à la **pinte pleine à ras bord** (sans faire déborder la mousse sur les côtés !), puis relâchez.
 * **4 niveaux de difficulté** (*Facile*, *Normal*, *Difficile*, *Légende du Pub*) agissant sur l'oscillation, l'aide à la visée, la fenêtre de puissance et l'IA — sans dérégler la sensibilité de confort.
 * **Réalisme configurable** : rebonds sur fils métalliques (*bounce-outs*) et collisions entre fléchettes (*Robin Hood*) activables ou désactivables à tout moment.
 
 ### 📋 Mode Compteur pour Cible Réelle
 * **Même interface familière** avec cible interactive cliquable.
-* **Appui long = loupe de précision** décalée au-dessus du doigt (`×2.5`) pour pointer facilement Doubles, Triples et Bulls.
+* **Appui long = loupe de précision** décalée au-dessus du doigt (`×3.8`) pour pointer facilement Doubles, Triples et Bulls.
 * Annulation illimitée (`Undo`), suggestions automatiques de *checkout*, moyenne 3 fléchettes (3DA), maintien de l'écran allumé (`keepScreenOn`) et **mode Éco Batterie** (arrêt capteurs + dimming intelligent).
 
 ### 🎲 Toutes les Variantes + Éditeur Custom

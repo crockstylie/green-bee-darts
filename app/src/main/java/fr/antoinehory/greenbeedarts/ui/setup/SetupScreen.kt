@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import fr.antoinehory.greenbeedarts.R
@@ -150,11 +152,16 @@ fun SetupScreen(
     var leftHanded by remember(defaultLeftHanded) { mutableStateOf(defaultLeftHanded) }
     var touchOnly by remember(defaultTouchOnly) { mutableStateOf(defaultTouchOnly) }
 
-    // Joueurs (Humains & Bots IA)
-    val slots = remember {
+    // Joueurs (Humains & Bots IA : 2 humains par défaut en Mode Compteur réel, vs Bot Murphy en Virtuel)
+    val defaultSecondPlayer = if ((initialFavorite?.sessionType ?: initialSessionType) == PlaySessionType.REAL_BOARD_SCORER) {
+        PlayerSlotConfig(name = "Player 2", type = PlayerType.HUMAN)
+    } else {
+        PlayerSlotConfig(name = "Murphy", type = PlayerType.BOT, botDifficulty = defaultDifficulty)
+    }
+    val slots = remember(initialSessionType) {
         mutableStateListOf(
             PlayerSlotConfig(name = "Crock", type = PlayerType.HUMAN),
-            PlayerSlotConfig(name = "Murphy", type = PlayerType.BOT, botDifficulty = DifficultyLevel.NORMAL),
+            defaultSecondPlayer,
         )
     }
 
@@ -670,14 +677,21 @@ private fun SettingSwitchRow(
     textColor: androidx.compose.ui.graphics.Color,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedThumbColor = brassLight, checkedTrackColor = emerald),
         )
     }

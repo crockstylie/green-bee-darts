@@ -90,3 +90,12 @@
 - **Contexte** : Assurer une identité développeur homogène avec les autres applications du catalogue (`pub:Crock`) et un pilotage collaboratif lot par lot.
 - **Décision** : Reprendre le modèle `InfoScreen` (Antoine Crock HORY, `antoinehory.fr`, `contact@antoinehory.fr`, `paypal.me/kuroku`, notation 5 ⭐, 6 icônes vectorielles réseaux sociaux) aux couleurs Pub *Green Bee*, et soumettre 3 à 5 suggestions ciblées avant de coder chaque nouveau Lot.
 - **Conséquences** : Finition homogène sur tout le portfolio Google Play.
+
+## ADR-015 : Gyroscope 3D en Repère Local (`R_ref^T * R_curr`), Auto-Calibration au Toucher & Pinte Pleine / Mousse Débordante
+- **Date** : 2026-12-18
+- **Contexte** : Retour terrain sur le ressenti de tir : (1) `SensorManager.getOrientation` subissait un *gimbal lock* sévère (inversion du tangage et saut de `±180°` du roulis) lorsque le smartphone était tenu verticalement (« debout » à ~90° ou incliné en arrière dans un canapé) ; (2) appuyer sur un bouton `CALIBRER` séparé décalait la prise en main avant de revenir sur le rail ; (3) le palet, la pinte *Beenness*, la mire, le zoom et les fléchettes plantées manquaient de lisibilité et de plaisir tactile.
+- **Décision** :
+  1. Calculer la visée directement par matrice relative dans le repère local 3D de référence (`R_rel = R_ref^T * R_curr`), garantissant zéro singularité quelle que soit l'inclinaison du joueur, et déclencher la calibration automatiquement dès le poser du pouce sur le rail de tir (suppression du bouton `CALIBRER`).
+  2. Aligner le maximum de l'optimum sur la **pinte *Beenness* 100 % pleine à ras bord** (verre tulipe 3D en unités `dp` avec blason abeille + sérigraphie dorée sous reflet verrier) et faire déborder/couler la mousse sur les bords extérieurs au-delà de l'optimum, accompagné d'un palet sculpté `46.dp` et de micro-crans haptiques progressifs (`PRIMITIVE_LOW_TICK` / `PRIMITIVE_CLICK`).
+  3. Ajouter un zoom caméra GPU fluide (`×1.90`) avec mire double-contraste réactive lors de l'armement en Mode Virtuel, porter la loupe du Mode Compteur à `×3.8` (`148.dp`), et redessiner les fléchettes 2.5D avec fût torpille cylindrique et empennage cruciforme 4 ailettes.
+- **Conséquences** : Prise en main immédiate dans toutes les postures (debout, assis, affalé dans un canapé), lecture instinctive de la puissance sans quitter la cible des yeux et rendu pub nettement plus qualitatif.

@@ -1,0 +1,29 @@
+Prenez place sur la ligne de tir du Green Bee Pub ! Green Bee Darts réunit un jeu de fléchettes virtuel jouable à une main et un compteur complet pour cible réelle — 100 % hors-ligne, sans publicité et taillé pour vos soirées fléchettes.
+
+🎯 JEU VIRTUEL À 1 MAIN (CAPTEURS 3D OU TACTILE)
+• Visée gyroscope 3D en repère local (zéro blocage) : jouez debout, assis ou au fond du canapé, avec auto-calibration instantanée dès que le pouce touche le rail de tir.
+• Jauge pinte tulipe Beenness : glissez vers le bas avec micro-crans haptiques jusqu'à la pinte pleine à ras bord, puis relâchez — tirez trop fort et la mousse déborde !
+• Zoom focus fluide ×1.90 à l'armement, verrouillage anti-recul au relâchement et mode tactile pur automatique sur tout appareil.
+• Physique WDF/PDC réaliste : rebonds métalliques sur fils (bounce-out) et collisions Robin des Bois activables à la carte.
+• 4 difficultés (Facile, Normal, Difficile, Légende du Pub) sans jamais dérégler votre sensibilité de confort.
+
+📋 MODE COMPTEUR POUR CIBLE RÉELLE (LOUPE ×3.8)
+• Tapez directement sur la cible interactive pour enregistrer vos vrais lancers.
+• Un appui long ouvre une loupe de précision ×3.8 cerclée de laiton décalée au-dessus du pouce pour viser Doubles, Triples et Bull sans erreur.
+• Annulation illimitée (Undo), suggestions de checkout X01, moyenne 3DA, écran allumé et Mode Éco Batterie OLED.
+
+🎲 8 VARIANTES OFFICIELLES + ÉDITEUR CUSTOM
+• X01 (301/501/701/libre, Straight/Double/Master In & Out, Sets & Legs)
+• Cricket (Standard, Cut-Throat, No-Score, Random Cricket)
+• Tour du monde • Shanghai • Killer • Halve-It • Bob's 27 • High Score
+• Éditeur de règles personnalisées avec Favoris nommés accessibles en 1 tap.
+
+🤖 BOTS DU PUB & MULTIJOUEUR LOCAL HORS-LIGNE
+• Affrontez 4 habitués du pub (Paddy, Murphy, Seamus, MacNamara) sur les 9 modes.
+• Pass & Play (2 à 8 joueurs) sur un seul téléphone.
+• Table de Pub Locale via Google Nearby Connections (sans Internet) : code PIN laiton à 4 chiffres, Jeu Virtuel ou Compteur partagé, mode Tableau d'affichage Spectateur, passage de la craie en 1 tap et réactions sous-bock.
+
+🏆 GOOGLE PLAY JEUX COMPLET & STATS AVANCÉES
+• 25 Succès (1 000 XP + rangs locaux Cuivre à Beenness Reserve), 6 Classements, 8 Événements et Sauvegarde Cloud sans conflit.
+• Statistiques séparées Virtuel / Compteur réel, évolution 3DA et Heatmap d'impacts sur la cible.
+• 5 langues intégrées (FR, EN, DE, ES, PT). Zéro pub, zéro pistage, zéro Firebase.

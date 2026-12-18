@@ -7,7 +7,6 @@
     <string name="home_scorer_mode_sub">Interaktive Scheibe &amp; Präzisionslupe</string>
     <string name="home_quick_501">Schnell 501</string>
     <string name="home_quick_cricket">Schnell Cricket</string>
-    <string name="home_lot1_badge">Pub-Edition • v0.1</string>
 
     <string name="setup_title">Spieleinstellung</string>
     <string name="setup_session_type">Sitzungstyp</string>
@@ -43,6 +42,8 @@
     <string name="game_3da">3DA</string>
     <string name="game_suggestion">CHECKOUT</string>
     <string name="game_pull_to_throw">NACH UNTEN ZIEHEN</string>
+    <string name="game_pint_optimum">VOLLES PINT!</string>
+    <string name="game_pint_overflow">SCHÄUMT ÜBER!</string>
     <string name="game_calibrate">KALIBR.</string>
     <string name="game_undo">UNDO</string>
     <string name="game_miss">MISS</string>
@@ -56,7 +57,7 @@
     <string name="game_winner_subtitle">%1$s gewinnt das Spiel</string>
     <string name="game_rematch">Revanche</string>
     <string name="game_back_home">Zurück zum Pub</string>
-    <string name="game_loupe_hint">Tippen: werten • Halten: Lupe ×2.5</string>
+    <string name="game_loupe_hint">Tippen: werten • Halten: Lupe ×3.8</string>
     <string name="game_sensor_fallback">Kein Gyroskop — Touch-Zielen aktiv</string>
     <string name="game_leg_won">Leg gewonnen von %1$s!</string>
     <string name="game_back">Zurück</string>
@@ -85,7 +86,7 @@
     <string name="home_duplicate">Dupliz.</string>
     <string name="home_delete">Löschen</string>
     <string name="home_edit">Bearb.</string>
-    <string name="home_edition_badge">Pub-Edition • v0.5</string>
+    <string name="home_edition_badge">Pub-Edition • v1.0</string>
 
     <string name="setup_variant_atc">Around Clock</string>
     <string name="setup_variant_shanghai">Shanghai</string>

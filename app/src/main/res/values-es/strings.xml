@@ -7,7 +7,6 @@
     <string name="home_scorer_mode_sub">Diana interactiva &amp; lupa precisa</string>
     <string name="home_quick_501">501 Rápido</string>
     <string name="home_quick_cricket">Cricket Rápido</string>
-    <string name="home_lot1_badge">Edición Pub • v0.1</string>
 
     <string name="setup_title">Configuración</string>
     <string name="setup_session_type">Tipo de sesión</string>
@@ -43,6 +42,8 @@
     <string name="game_3da">3DA</string>
     <string name="game_suggestion">CHECKOUT</string>
     <string name="game_pull_to_throw">TIRAR HACIA ABAJO</string>
+    <string name="game_pint_optimum">¡PINTA LLENA!</string>
+    <string name="game_pint_overflow">¡REBOSANDO!</string>
     <string name="game_calibrate">CALIBRAR</string>
     <string name="game_undo">UNDO</string>
     <string name="game_miss">FALLO</string>
@@ -56,7 +57,7 @@
     <string name="game_winner_subtitle">%1$s gana la partida</string>
     <string name="game_rematch">Revancha</string>
     <string name="game_back_home">Volver al Pub</string>
-    <string name="game_loupe_hint">Toca: anotar • Mantén: lupa ×2.5</string>
+    <string name="game_loupe_hint">Toca: anotar • Mantén: lupa ×3.8</string>
     <string name="game_sensor_fallback">Sin giroscopio — Puntería táctil activa</string>
     <string name="game_leg_won">¡Manga ganada por %1$s!</string>
     <string name="game_back">Atrás</string>
@@ -85,7 +86,7 @@
     <string name="home_duplicate">Duplicar</string>
     <string name="home_delete">Borrar</string>
     <string name="home_edit">Editar</string>
-    <string name="home_edition_badge">Edición Pub • v0.5</string>
+    <string name="home_edition_badge">Edición Pub • v1.0</string>
 
     <string name="setup_variant_atc">Around Clock</string>
     <string name="setup_variant_shanghai">Shanghai</string>

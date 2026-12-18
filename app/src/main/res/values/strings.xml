@@ -7,7 +7,6 @@
     <string name="home_scorer_mode_sub">Interactive board &amp; precision loupe</string>
     <string name="home_quick_501">Quick 501</string>
     <string name="home_quick_cricket">Quick Cricket</string>
-    <string name="home_lot1_badge">Pub Edition • v0.1</string>
 
     <string name="setup_title">Match Setup</string>
     <string name="setup_session_type">Session Type</string>
@@ -43,6 +42,8 @@
     <string name="game_3da">3DA</string>
     <string name="game_suggestion">CHECKOUT</string>
     <string name="game_pull_to_throw">PULL TO THROW</string>
+    <string name="game_pint_optimum">FULL PINT!</string>
+    <string name="game_pint_overflow">FOAM SPILL!</string>
     <string name="game_calibrate">CALIBRATE</string>
     <string name="game_undo">UNDO</string>
     <string name="game_miss">MISS</string>
@@ -56,7 +57,7 @@
     <string name="game_winner_subtitle">%1$s wins the match</string>
     <string name="game_rematch">Rematch</string>
     <string name="game_back_home">Back to Pub</string>
-    <string name="game_loupe_hint">Tap to score • Hold for ×2.5 loupe</string>
+    <string name="game_loupe_hint">Tap to score • Hold for ×3.8 loupe</string>
     <string name="game_sensor_fallback">No gyro sensor — Touch aiming active</string>
     <string name="game_leg_won">Leg won by %1$s!</string>
     <string name="game_back">Back</string>
@@ -85,7 +86,7 @@
     <string name="home_duplicate">Duplicate</string>
     <string name="home_delete">Delete</string>
     <string name="home_edit">Edit</string>
-    <string name="home_edition_badge">Pub Edition • v0.5</string>
+    <string name="home_edition_badge">Pub Edition • v1.0</string>
 
     <string name="setup_variant_atc">Around Clock</string>
     <string name="setup_variant_shanghai">Shanghai</string>

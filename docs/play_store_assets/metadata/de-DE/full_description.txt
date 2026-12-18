@@ -1,0 +1,29 @@
+Tritt an die Oche im Green Bee Pub! Green Bee Darts vereint ein echtes Einhand-Dartspiel mit einem vollwertigen Dart-Scorer für echte Scheiben — 100 % offline, werbefrei und wie gemacht für lange Pub-Abende.
+
+🎯 EINHAND-DARTS (3D-SENSOREN ODER TOUCH)
+• 3D-Gyroskop-Zielen im lokalen Koordinatensystem (ohne Gimbal Lock): spiele im Stehen, Sitzen oder auf dem Sofa — mit sofortiger Auto-Kalibrierung beim Auflegen des Daumens.
+• Beenness-Pint-Anzeige: ziehe mit feinen haptischen Klicks nach unten, bis das Glas randvoll ist, und lass los — ziehst du zu stark, schäumt es über!
+• Sanfter ×1.90-Fokus-Zoom beim Zielen, Anti-Rückstoß-Sperre und automatischer Touch-Modus auf jedem Gerät.
+• Realistische WDF/PDC-Physik mit optionalen Draht-Abprallern (Bounce-Outs) und Robin-Hood-Kollisionen.
+• 4 Schwierigkeitsgrade (Leicht, Normal, Schwer, Pub-Legende) bei gleichbleibender Komfort-Empfindlichkeit.
+
+📋 ECHTER DART-SCORER (MIT ×3.8 PRÄZISIONSLUPE)
+• Tippe jedes Segment auf der interaktiven Dartscheibe direkt an.
+• Langes Drücken öffnet eine ×3.8 Messing-Lupe über dem Daumen für millimetergenaue Treffer auf Triple, Double und Bullseye.
+• Unbegrenztes Rückgängig (Undo), X01-Checkout-Wege, 3-Dart-Average (3DA), Display-Wachhaltefunktion und OLED-Energiesparmodus.
+
+🎲 8 OFFIZIELLE VARIANTEN + EIGENE REGELN
+• X01 (301/501/701/frei, Straight/Double/Master In & Out, Sets & Legs)
+• Cricket (Standard, Cut-Throat, No-Score, Random Cricket)
+• Around the Clock • Shanghai • Killer • Halve-It • Bob's 27 • High Score
+• Eigener Regel-Editor mit benannten 1-Tap-Favoriten auf dem Startbildschirm.
+
+🤖 PUB-KI-BOTS & OFFLINE-MEHRSPIELER
+• Fordere 4 Pub-Stammgäste (Paddy, Murphy, Seamus, MacNamara) in allen 9 Modi heraus.
+• Pass & Play (2 bis 8 Spieler) auf einem Gerät.
+• Lokaler Offline-Mehrspieler via Google Nearby Connections (ohne Internet): 4-stelliger Messing-PIN, gemeinsames Spiel oder geteilter Scorer, Zuschauer-Anzeigetafel, Kreide weitergeben und Bierdeckel-Reaktionen.
+
+🏆 GOOGLE PLAY SPIELE & DETAIL-STATISTIKEN
+• 25 Erfolge (1.000 XP + lokale Meisterränge), 6 Bestenlisten, 8 Ereignisse und konfliktfreie Cloud-Speicherung.
+• Getrennte Statistiken für Virtuell & Echter Scorer, 3DA-Verlauf und Treffer-Heatmap.
+• 5 Sprachen (EN, FR, DE, ES, PT). Keine Werbung, kein Tracking, kein Firebase.
